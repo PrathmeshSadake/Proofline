@@ -4,7 +4,7 @@ Ask questions about your own documents and get **cited, verified answers**, enti
 
 RAG Chat ingests PDFs (including scanned pages, tables and charts), Word, PowerPoint, Markdown, web pages and images. It indexes them with hybrid keyword + semantic search and answers with local Qwen models through Ollama. Every answer passes a **reliability gate** before it reaches the user: claims must be backed by retrieved sources, or the assistant says it couldn't find or verify the answer instead of guessing.
 
-> **Status:** personal project built with production-grade components. One `docker compose up` starts the whole stack.
+> **Status:** Built with production-grade components. One `docker compose up` starts the whole stack.
 
 ---
 
