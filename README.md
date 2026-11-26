@@ -148,31 +148,21 @@ cp .env.example .env
 
 Edit `.env` and set at least `JWT_SECRET` (`openssl rand -hex 32`), `ADMIN_EMAIL`, `ADMIN_PASSWORD` and `POSTGRES_PASSWORD`.
 
-**2. Set up Langfuse** (official compose file, included by ours)
+**2. Set up Langfuse** (official compose file, committed in this repo)
+
+`infra/langfuse/docker-compose.yml` is the official Langfuse compose file. `docker compose up` pulls the web, worker, and AI Gateway images. Do not clone the Langfuse source tree here.
 
 ```bash
-mkdir -p infra/langfuse data/inbox
-curl -o infra/langfuse/docker-compose.yml \
-  https://raw.githubusercontent.com/langfuse/langfuse/main/docker-compose.yml
-
-# infra/langfuse/.env: generated secrets + headless init (keys must match the app's .env)
-cat > infra/langfuse/.env <<EOF
-LANGFUSE_IMAGE_TAG=4
-NEXTAUTH_SECRET=$(openssl rand -hex 32)
-SALT=$(openssl rand -hex 32)
-ENCRYPTION_KEY=$(openssl rand -hex 32)
-LANGFUSE_INIT_ORG_ID=rag-org
-LANGFUSE_INIT_PROJECT_ID=rag-project
-LANGFUSE_INIT_PROJECT_PUBLIC_KEY=pk-lf-local
-LANGFUSE_INIT_PROJECT_SECRET_KEY=sk-lf-local
-LANGFUSE_INIT_USER_EMAIL=admin@example.com
-LANGFUSE_INIT_USER_PASSWORD=change-me-please
-LANGFUSE_AI_GATEWAY_SERVICE_KEY=$(openssl rand -hex 32)
-EOF
+mkdir -p data/inbox
+cp infra/langfuse/.env.example infra/langfuse/.env
+# Replace every CHANGEME / replace-me value. Keys must match this repo's .env.
 printf '%s\n' "LANGFUSE_AI_GATEWAY_JWT_PRIVATE_KEY='$(openssl ecparam -name prime256v1 -genkey -noout | awk '{printf "%s\\n", $0}')'" >> infra/langfuse/.env
+
+cd infra/langfuse
+docker compose -f docker-compose.yml -f override.yaml up -d
 ```
 
-Also read the official file and replace any other value it marks `CHANGEME`. `infra/langfuse/override.yaml` (in the repo) allowlists the internal `ollama` host so the gateway can reach it.
+`override.yaml` allowlists the internal `ollama` host so the gateway can reach it. Postgres is published on `127.0.0.1:5433` because a local Postgres often already owns `5432`.
 
 **3. Start everything**
 

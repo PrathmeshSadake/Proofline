@@ -136,25 +136,12 @@ LANGFUSE_HOST=http://langfuse-web:3000
 
 **`infra/langfuse/`** — Langfuse v4 runs from its **official** compose file, pulled in with Compose's `include`. You don't hand-maintain its seven services (web, worker, AI Gateway, Postgres, ClickHouse, Redis, MinIO). The AI Gateway needs a Langfuse release newer than v4.75.0, so pin `LANGFUSE_IMAGE_TAG` once it works.
 
+The compose file is already in the repo. `docker compose up` downloads the images. Copy `infra/langfuse/.env.example` to `infra/langfuse/.env` and replace every `CHANGEME` value, then append the gateway JWT:
+
 ```bash
-mkdir -p infra/langfuse
-curl -o infra/langfuse/docker-compose.yml \
-  https://raw.githubusercontent.com/langfuse/langfuse/main/docker-compose.yml
-# infra/langfuse/.env — read the official file and replace every value it marks CHANGEME
-cat > infra/langfuse/.env <<EOF
-LANGFUSE_IMAGE_TAG=4
-NEXTAUTH_SECRET=$(openssl rand -hex 32)
-SALT=$(openssl rand -hex 32)
-ENCRYPTION_KEY=$(openssl rand -hex 32)
-LANGFUSE_INIT_ORG_ID=rag-org
-LANGFUSE_INIT_PROJECT_ID=rag-project
-LANGFUSE_INIT_PROJECT_PUBLIC_KEY=pk-lf-local
-LANGFUSE_INIT_PROJECT_SECRET_KEY=sk-lf-local
-LANGFUSE_INIT_USER_EMAIL=admin@example.com
-LANGFUSE_INIT_USER_PASSWORD=change-me-please
-LANGFUSE_AI_GATEWAY_SERVICE_KEY=$(openssl rand -hex 32)
-EOF
+cp infra/langfuse/.env.example infra/langfuse/.env
 printf '%s\n' "LANGFUSE_AI_GATEWAY_JWT_PRIVATE_KEY='$(openssl ecparam -name prime256v1 -genkey -noout | awk '{printf "%s\\n", $0}')'" >> infra/langfuse/.env
+docker compose -f infra/langfuse/docker-compose.yml -f infra/langfuse/override.yaml up -d
 ```
 
 `infra/langfuse/override.yaml` lets the gateway reach Ollama. Langfuse blocks private network hosts by default (an SSRF protection), so you allowlist exactly one host, on both web and the gateway:
@@ -3598,7 +3585,7 @@ From an empty machine to a working, evaluated app takes three commands plus the 
 ```bash
 git clone <your-repo> rag-platform && cd rag-platform
 cp .env.example .env            # then set JWT_SECRET, ADMIN_EMAIL, ADMIN_PASSWORD, POSTGRES_PASSWORD
-# Langfuse: download the official compose + create infra/langfuse/.env (Step 1)
+# Langfuse: cp infra/langfuse/.env.example infra/langfuse/.env, then docker compose up downloads the images
 mkdir -p data/inbox
 docker compose up -d --build    # first run downloads ~25 GB of models; watch: docker compose logs -f ollama-init
 ```
