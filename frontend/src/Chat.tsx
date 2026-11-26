@@ -37,6 +37,37 @@ const QUESTIONS: Record<string, string[]> = {
   ],
 };
 
+function MessageRow({ message, initial }: { message: Message; initial: string }) {
+  const [open, setOpen] = useState(false);
+  const mine = message.role === "user";
+  const sources = message.sources ?? [];
+  return (
+    <div className={mine ? "turn mine" : "turn"}>
+      <span className="avatar" aria-hidden="true">{mine ? initial : "AI"}</span>
+      <article className={mine ? "bubble mine" : "bubble"}>
+        <p>{message.text}</p>
+        {sources.length > 0 ? (
+          <>
+            <button type="button" className="source-tag" aria-expanded={open} onClick={() => setOpen((current) => !current)}>
+              source
+            </button>
+            {open ? (
+              <ul>
+                {sources.map((source) => (
+                  <li key={`${source.sourceUri}-${source.page ?? "x"}`}>
+                    {source.section}
+                    {source.page ? ` · p. ${source.page}` : ""} · {source.sourceUri}
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+          </>
+        ) : null}
+      </article>
+    </div>
+  );
+}
+
 export function Chat() {
   const { data: session, isPending } = authClient.useSession();
   const [messages, setMessages] = useState<Message[]>([]);
@@ -45,6 +76,7 @@ export function Chat() {
   const [thinking, setThinking] = useState(false);
   const [error, setError] = useState("");
   const threadRef = useRef<HTMLDivElement>(null);
+  const abortRef = useRef<AbortController | null>(null);
   const role = session?.user.role ?? "employee";
   const prompts = QUESTIONS[role] ?? QUESTIONS.employee;
 
@@ -54,6 +86,20 @@ export function Chat() {
     node.scrollTop = node.scrollHeight;
   }, [messages, pending, thinking]);
 
+  useEffect(() => {
+    function onNewChat() {
+      abortRef.current?.abort();
+      abortRef.current = null;
+      setMessages([]);
+      setQuestion("");
+      setError("");
+      setPending(false);
+      setThinking(false);
+    }
+    window.addEventListener("proofline-new-chat", onNewChat);
+    return () => window.removeEventListener("proofline-new-chat", onNewChat);
+  }, []);
+
   if (isPending) return <main><p className="empty">Checking your session…</p></main>;
   if (!session) return <Navigate to="/sign-in" replace />;
 
@@ -61,6 +107,9 @@ export function Chat() {
     const trimmed = text.trim();
     if (!trimmed || pending) return;
     const assistantId = crypto.randomUUID();
+    const controller = new AbortController();
+    abortRef.current = controller;
+    const alive = () => !controller.signal.aborted;
     setQuestion("");
     setError("");
     setPending(true);
@@ -76,6 +125,7 @@ export function Chat() {
         credentials: "include",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ question: trimmed }),
+        signal: controller.signal,
       });
       if (response.status === 401) {
         throw new Error("Your session expired. Sign in again.");
@@ -98,6 +148,7 @@ export function Chat() {
       const apply = (event: { type?: string; text?: string; sources?: Source[]; message?: string }) => {
         if (event.type === "token" && event.text) {
           const piece = event.text;
+          if (!alive()) return;
           if (!started) {
             started = true;
             setThinking(false);
@@ -107,13 +158,14 @@ export function Chat() {
             ]);
             return;
           }
+          if (!alive()) return;
           setMessages((current) =>
             current.map((message) =>
               message.id === assistantId ? { ...message, text: message.text + piece } : message,
             ),
           );
         }
-        if (event.type === "sources" && started) {
+        if (event.type === "sources" && started && alive()) {
           setMessages((current) =>
             current.map((message) =>
               message.id === assistantId ? { ...message, sources: event.sources ?? [] } : message,
@@ -137,13 +189,19 @@ export function Chat() {
           apply(JSON.parse(line.slice(6)) as { type?: string; text?: string; sources?: Source[]; message?: string });
         }
       }
-      if (!started) throw new Error("The chat API returned an empty answer.");
+      if (alive() && !started) throw new Error("The chat API returned an empty answer.");
     } catch (caught) {
-      setThinking(false);
-      setError(caught instanceof Error ? caught.message : "Could not ask that question.");
+      if (caught instanceof Error && caught.name === "AbortError") return;
+      if (!controller.signal.aborted) {
+        setThinking(false);
+        setError(caught instanceof Error ? caught.message : "Could not ask that question.");
+      }
     } finally {
-      setPending(false);
-      setThinking(false);
+      if (abortRef.current === controller) {
+        abortRef.current = null;
+        setPending(false);
+        setThinking(false);
+      }
     }
   }
 
@@ -171,22 +229,19 @@ export function Chat() {
             </>
           ) : (
             messages.map((message) => (
-              <article key={message.id} className={message.role === "user" ? "bubble mine" : "bubble"}>
-                <p>{message.text}</p>
-                {message.sources && message.sources.length > 0 ? (
-                  <ul>
-                    {message.sources.map((source) => (
-                      <li key={`${source.sourceUri}-${source.page ?? "x"}`}>
-                        {source.section}
-                        {source.page ? ` · p. ${source.page}` : ""} · {source.sourceUri}
-                      </li>
-                    ))}
-                  </ul>
-                ) : null}
-              </article>
+              <MessageRow
+                key={message.id}
+                message={message}
+                initial={(session.user.name || "You").slice(0, 1).toUpperCase()}
+              />
             ))
           )}
-          {thinking ? <p className="thinking">Thinking…</p> : null}
+          {thinking ? (
+            <div className="turn">
+              <span className="avatar" aria-hidden="true">AI</span>
+              <p className="thinking">Thinking…</p>
+            </div>
+          ) : null}
         </div>
 
         {error ? <p className="error">{error}</p> : null}
@@ -198,9 +253,6 @@ export function Chat() {
             placeholder="Ask about the documents you can see"
             disabled={pending}
           />
-          <button type="submit" disabled={pending || question.trim().length === 0}>
-            {pending ? "Thinking…" : "Ask"}
-          </button>
         </form>
       </main>
     </div>

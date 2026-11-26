@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from "react";
-import { NavLink } from "react-router-dom";
+import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import { authClient, homeForRole } from "./auth";
 
 export function Navbar() {
   const { data: session } = authClient.useSession();
+  const navigate = useNavigate();
+  const location = useLocation();
   const [open, setOpen] = useState(false);
   const accountRef = useRef<HTMLDivElement>(null);
   const name = session?.user.name ?? "Account";
@@ -32,7 +34,22 @@ export function Navbar() {
         <NavLink to={homeForRole(role)} className="brand">Proofline</NavLink>
         <nav>
           {role === "admin" ? <NavLink to="/" end>Inbox</NavLink> : null}
-          <NavLink to="/chat">Ask</NavLink>
+          <button
+            type="button"
+            className="new-chat"
+            onClick={() => {
+              if (location.pathname === "/chat") {
+                window.dispatchEvent(new Event("proofline-new-chat"));
+                return;
+              }
+              navigate("/chat");
+            }}
+          >
+            <svg viewBox="0 0 16 16" aria-hidden="true">
+              <path d="M8 2.5v11M2.5 8h11" />
+            </svg>
+            New chat
+          </button>
           <div className="account" ref={accountRef}>
             <button
               type="button"
