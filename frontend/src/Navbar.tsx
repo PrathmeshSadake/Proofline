@@ -1,0 +1,63 @@
+import { useEffect, useRef, useState } from "react";
+import { NavLink } from "react-router-dom";
+import { authClient } from "./auth";
+
+export function Navbar() {
+  const { data: session } = authClient.useSession();
+  const [open, setOpen] = useState(false);
+  const accountRef = useRef<HTMLDivElement>(null);
+  const name = session?.user.name ?? "Account";
+  const email = session?.user.email ?? "";
+  const role = session?.user.role ?? "";
+
+  useEffect(() => {
+    if (!open) return;
+    function onKey(event: KeyboardEvent) {
+      if (event.key === "Escape") setOpen(false);
+    }
+    function onPointer(event: MouseEvent) {
+      if (!accountRef.current?.contains(event.target as Node)) setOpen(false);
+    }
+    window.addEventListener("keydown", onKey);
+    window.addEventListener("mousedown", onPointer);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("mousedown", onPointer);
+    };
+  }, [open]);
+
+  return (
+    <header className="topbar">
+      <div className="topbar-inner">
+        <NavLink to="/" className="brand">Proofline</NavLink>
+        <nav>
+          <NavLink to="/" end>Inbox</NavLink>
+          <NavLink to="/chat">Ask</NavLink>
+          <div className="account" ref={accountRef}>
+            <button
+              type="button"
+              className="account-trigger"
+              aria-expanded={open}
+              onClick={() => setOpen((current) => !current)}
+            >
+              <span className="avatar" aria-hidden="true">{name.slice(0, 1)}</span>
+              {name}
+            </button>
+            {open ? (
+              <div className="account-menu">
+                <div className="account-id">
+                  <strong>{name}</strong>
+                  <span>{email}</span>
+                  <span className="account-role">{role}</span>
+                </div>
+                <button type="button" className="menu-item" onClick={() => void authClient.signOut()}>
+                  Sign out
+                </button>
+              </div>
+            ) : null}
+          </div>
+        </nav>
+      </div>
+    </header>
+  );
+}

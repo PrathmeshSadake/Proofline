@@ -5,7 +5,7 @@ import { ChildChunk } from "./chunk";
 const COLLECTION = "kb_chunks";
 const DENSE_SIZE = 1536; // text-embedding-3-small.
 
-const qdrant = new QdrantClient({ url: config.qdrantUrl });
+const qdrant = new QdrantClient({ url: config.qdrantUrl, checkCompatibility: false });
 
 // Create the collection once. Later calls see it and return.
 export async function ensureCollection(): Promise<void> {
@@ -28,6 +28,18 @@ export async function ensureCollection(): Promise<void> {
     field_name: "is_latest",
     field_schema: "bool",
   });
+}
+
+let preparing: Promise<void> | null = null;
+
+export function prepareIndex(): Promise<void> {
+  if (!preparing) {
+    preparing = ensureCollection().catch((error: unknown) => {
+      preparing = null;
+      throw error;
+    });
+  }
+  return preparing;
 }
 
 // Qdrant point ids are UUIDs. Spread the 32 hex chars into the 8-4-4-4-12 shape.

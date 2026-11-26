@@ -6,7 +6,7 @@ import { redis } from "../redis";
 import { chunkDocument } from "./chunk";
 import { embedTexts } from "./embed";
 import { parseFile } from "./parse";
-import { deleteDoc, ensureCollection, retireDoc, upsertChunks } from "./qdrant";
+import { deleteDoc, prepareIndex, retireDoc, upsertChunks } from "./qdrant";
 
 type Job = {
   sourceUri: string; // "inbox/company/handbook.md"
@@ -15,7 +15,7 @@ type Job = {
 };
 
 export async function consumeForever(): Promise<void> {
-  await ensureCollection();
+  await prepareIndex();
   for (;;) {
     const item = await redis.brpop("inbox:jobs", 0);
     if (!item) continue;

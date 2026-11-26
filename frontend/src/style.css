@@ -8,6 +8,12 @@ body {
   margin: 0;
 }
 
+html:has(.chat-shell),
+body:has(.chat-shell) {
+  height: 100%;
+  overflow: hidden;
+}
+
 main {
   max-width: 46rem;
   margin: 0 auto;
@@ -243,4 +249,218 @@ button.text {
 
 .switch a {
   color: inherit;
+}
+
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  background: #f6f3ee;
+  border-bottom: 1px solid #e7e5e4;
+  font-family: ui-sans-serif, system-ui, sans-serif;
+}
+
+.topbar-inner {
+  max-width: 46rem;
+  margin: 0 auto;
+  padding: 0 1.5rem;
+  height: 3.25rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.topbar nav {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+}
+
+.topbar a {
+  color: #57534e;
+  text-decoration: none;
+  font-size: 0.92rem;
+}
+
+.topbar a.active {
+  color: #1c1917;
+}
+
+.brand {
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  font-size: 0.75rem;
+  color: #1c1917;
+}
+
+.account {
+  position: relative;
+}
+
+button.account-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  color: #1c1917;
+  font-size: 0.92rem;
+}
+
+.avatar {
+  width: 1.5rem;
+  height: 1.5rem;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #1c1917;
+  color: #f6f3ee;
+  font-size: 0.72rem;
+}
+
+.account-menu {
+  position: absolute;
+  top: calc(100% + 0.65rem);
+  right: 0;
+  width: 13.5rem;
+  background: #f6f3ee;
+  border: 1px solid #e7e5e4;
+}
+
+.account-id {
+  padding: 0.75rem 0.85rem 0.65rem;
+}
+
+.account-id strong {
+  display: block;
+  font-weight: 500;
+  font-size: 0.95rem;
+}
+
+.account-id span {
+  display: block;
+  margin-top: 0.15rem;
+  color: #78716c;
+  font-size: 0.8rem;
+}
+
+.account-role {
+  text-transform: capitalize;
+}
+
+button.menu-item {
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 0.65rem 0.85rem;
+  border: 0;
+  border-top: 1px solid #e7e5e4;
+  background: transparent;
+  color: #1c1917;
+  text-align: left;
+  font-size: 0.9rem;
+}
+
+.inbox-page {
+  padding-top: 1.75rem;
+}
+
+.chat-shell {
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+
+main.chat-page {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  max-width: 40rem;
+  margin: 0 auto;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  padding: 1.25rem 1.5rem 1rem;
+  overflow: hidden;
+}
+
+main.chat-page .error {
+  flex-shrink: 0;
+}
+
+.thread h1 {
+  flex-shrink: 0;
+}
+
+.prompts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+button.prompt {
+  background: transparent;
+  color: #1c1917;
+  border: 1px solid #d6d3d1;
+  text-align: left;
+}
+
+.thread {
+  flex: 1;
+  min-height: 0;
+  margin-top: 1rem;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.bubble {
+  margin: 0;
+  padding: 0.85rem 1rem;
+  background: #fff;
+  border: 1px solid #e7e5e4;
+  font-family: ui-sans-serif, system-ui, sans-serif;
+  line-height: 1.45;
+}
+
+.bubble p {
+  margin: 0;
+}
+
+.bubble.mine {
+  background: #1c1917;
+  color: #f6f3ee;
+  align-self: flex-end;
+  max-width: 85%;
+}
+
+.bubble ul {
+  margin: 0.6rem 0 0;
+  padding-left: 1.1rem;
+  font-size: 0.85rem;
+}
+
+.composer {
+  flex-shrink: 0;
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid #e7e5e4;
+  align-items: center;
+  background: #f6f3ee;
+}
+
+.composer input {
+  flex: 1;
+  width: auto;
+  min-width: 0;
+}
+
+.composer button {
+  width: auto;
 }

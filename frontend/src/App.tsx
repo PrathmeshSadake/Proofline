@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Navigate } from "react-router-dom";
 import { authClient } from "./auth";
+import { Navbar } from "./Navbar";
 
 type Health = {
   ok: boolean;
@@ -22,7 +23,6 @@ export function App() {
   const [health, setHealth] = useState<Health | null>(null);
   const [documents, setDocuments] = useState<DocumentRow[]>([]);
   const [error, setError] = useState("");
-  const role = session?.user.role ?? "";
 
   useEffect(() => {
     let stopped = false;
@@ -60,22 +60,14 @@ export function App() {
   if (!session) return <Navigate to="/sign-in" replace />;
 
   return (
-    <main>
+    <>
+    <Navbar />
+    <main className="inbox-page">
       <header>
-        <p className="kicker">Proofline</p>
         <h1>Document inbox</h1>
         <p className="lede">
-          Signed in as {session.user.email}. Your role is <strong>{role}</strong>, so this list is only the folders that role can ask about.
+          This list is only the folders your role can ask about.
         </p>
-        <button
-          type="button"
-          className="text"
-          onClick={() => {
-            void authClient.signOut();
-          }}
-        >
-          Sign out
-        </button>
       </header>
 
       {error ? <p className="error">{error}</p> : null}
@@ -115,6 +107,7 @@ export function App() {
         )}
       </section>
     </main>
+    </>
   );
 }
 
