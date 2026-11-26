@@ -1,14 +1,19 @@
-import { answerFromHits, NOT_FOUND } from "./answer";
+import { prepareIndex } from "../ingest/qdrant";
+import { NOT_FOUND, streamAnswer, Source } from "./answer";
 import { rerank } from "./rerank";
 import { searchHybrid } from "./retrieve";
 import { routeQuestion } from "./route";
 import { selectChunks } from "./tff";
-import { prepareIndex } from "../ingest/qdrant";
 
-export async function answerQuestion(question: string, role: string) {
+export async function answerQuestion(
+  question: string,
+  role: string,
+  onToken: (text: string) => void,
+): Promise<{ sources: Source[] }> {
   const routed = await routeQuestion(question);
   if (routed.route === "direct") {
-    return { answer: routed.reply, sources: [], route: "direct" as const, rerankerOk: true };
+    onToken(routed.reply);
+    return { sources: [] };
   }
 
   await prepareIndex();
@@ -16,8 +21,9 @@ export async function answerQuestion(question: string, role: string) {
   const ranked = await rerank(question, fused);
   const kept = await selectChunks(ranked.hits, ranked.rerankerOk);
   if (kept.length === 0) {
-    return { answer: NOT_FOUND, sources: [], route: "retrieve" as const, rerankerOk: ranked.rerankerOk };
+    onToken(NOT_FOUND);
+    return { sources: [] };
   }
-  const reply = await answerFromHits(question, kept);
-  return { ...reply, route: "retrieve" as const, rerankerOk: ranked.rerankerOk };
+  const sources = await streamAnswer(question, kept, onToken);
+  return { sources };
 }

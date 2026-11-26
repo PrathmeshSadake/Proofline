@@ -9,11 +9,6 @@ type Source = {
   sourceUri: string;
 };
 
-type ChatReply = {
-  answer: string;
-  sources: Source[];
-};
-
 type Message = {
   id: string;
   role: "user" | "assistant";
@@ -47,6 +42,7 @@ export function Chat() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [question, setQuestion] = useState("");
   const [pending, setPending] = useState(false);
+  const [thinking, setThinking] = useState(false);
   const [error, setError] = useState("");
   const threadRef = useRef<HTMLDivElement>(null);
   const role = session?.user.role ?? "employee";
@@ -56,7 +52,7 @@ export function Chat() {
     const node = threadRef.current;
     if (!node) return;
     node.scrollTop = node.scrollHeight;
-  }, [messages, pending]);
+  }, [messages, pending, thinking]);
 
   if (isPending) return <main><p className="empty">Checking your session…</p></main>;
   if (!session) return <Navigate to="/sign-in" replace />;
@@ -64,9 +60,11 @@ export function Chat() {
   async function ask(text: string) {
     const trimmed = text.trim();
     if (!trimmed || pending) return;
+    const assistantId = crypto.randomUUID();
     setQuestion("");
     setError("");
     setPending(true);
+    setThinking(true);
     setMessages((current) => [
       ...current,
       { id: crypto.randomUUID(), role: "user", text: trimmed },
@@ -79,29 +77,73 @@ export function Chat() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ question: trimmed }),
       });
-      if (response.status === 404) {
-        throw new Error("The chat API is not available yet. Add POST /api/chat, then ask again.");
-      }
       if (response.status === 401) {
         throw new Error("Your session expired. Sign in again.");
       }
-      if (!response.ok) {
-        throw new Error("The chat API returned an error.");
+      if (!response.ok || !response.body) {
+        let message = "The chat API returned an error.";
+        try {
+          const body = (await response.json()) as { error?: string };
+          if (body.error) message = body.error;
+        } catch {
+          message = "The chat API returned an error.";
+        }
+        throw new Error(message);
       }
-      const reply = (await response.json()) as ChatReply;
-      setMessages((current) => [
-        ...current,
-        {
-          id: crypto.randomUUID(),
-          role: "assistant",
-          text: reply.answer,
-          sources: reply.sources ?? [],
-        },
-      ]);
+
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = "";
+      let started = false;
+      const apply = (event: { type?: string; text?: string; sources?: Source[]; message?: string }) => {
+        if (event.type === "token" && event.text) {
+          const piece = event.text;
+          if (!started) {
+            started = true;
+            setThinking(false);
+            setMessages((current) => [
+              ...current,
+              { id: assistantId, role: "assistant", text: piece },
+            ]);
+            return;
+          }
+          setMessages((current) =>
+            current.map((message) =>
+              message.id === assistantId ? { ...message, text: message.text + piece } : message,
+            ),
+          );
+        }
+        if (event.type === "sources" && started) {
+          setMessages((current) =>
+            current.map((message) =>
+              message.id === assistantId ? { ...message, sources: event.sources ?? [] } : message,
+            ),
+          );
+        }
+        if (event.type === "error") {
+          throw new Error(event.message || "Could not answer that question.");
+        }
+      };
+
+      for (;;) {
+        const step = await reader.read();
+        if (step.done) break;
+        buffer += decoder.decode(step.value, { stream: true }).replace(/\r\n/g, "\n");
+        const parts = buffer.split("\n\n");
+        buffer = parts.pop() ?? "";
+        for (const part of parts) {
+          const line = part.split("\n").find((item) => item.startsWith("data: "));
+          if (!line) continue;
+          apply(JSON.parse(line.slice(6)) as { type?: string; text?: string; sources?: Source[]; message?: string });
+        }
+      }
+      if (!started) throw new Error("The chat API returned an empty answer.");
     } catch (caught) {
+      setThinking(false);
       setError(caught instanceof Error ? caught.message : "Could not ask that question.");
     } finally {
       setPending(false);
+      setThinking(false);
     }
   }
 
@@ -115,18 +157,18 @@ export function Chat() {
       <Navbar />
       <main className="chat-page">
         <div className="thread" ref={threadRef} aria-live="polite">
-          <h1>Ask</h1>
-
-          <section className="prompts" aria-label="Questions to try">
-            {prompts.map((prompt) => (
-              <button key={prompt} type="button" className="prompt" disabled={pending} onClick={() => void ask(prompt)}>
-                {prompt}
-              </button>
-            ))}
-          </section>
-
           {messages.length === 0 ? (
-            <p className="empty">Ask a question, or use one of the prompts above.</p>
+            <>
+              <h1>Ask</h1>
+              <section className="prompts" aria-label="Questions to try">
+                {prompts.map((prompt) => (
+                  <button key={prompt} type="button" className="prompt" disabled={pending} onClick={() => void ask(prompt)}>
+                    {prompt}
+                  </button>
+                ))}
+              </section>
+              <p className="empty">Ask a question, or use one of the prompts above.</p>
+            </>
           ) : (
             messages.map((message) => (
               <article key={message.id} className={message.role === "user" ? "bubble mine" : "bubble"}>
@@ -144,6 +186,7 @@ export function Chat() {
               </article>
             ))
           )}
+          {thinking ? <p className="thinking">Thinking…</p> : null}
         </div>
 
         {error ? <p className="error">{error}</p> : null}
@@ -156,7 +199,7 @@ export function Chat() {
             disabled={pending}
           />
           <button type="submit" disabled={pending || question.trim().length === 0}>
-            {pending ? "Asking…" : "Ask"}
+            {pending ? "Thinking…" : "Ask"}
           </button>
         </form>
       </main>

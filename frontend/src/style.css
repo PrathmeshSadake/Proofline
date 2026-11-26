@@ -450,6 +450,12 @@ button.prompt {
   font-size: 0.85rem;
 }
 
+.thinking {
+  margin: 0;
+  font-family: ui-sans-serif, system-ui, sans-serif;
+  color: #78716c;
+}
+
 .composer {
   flex-shrink: 0;
   display: flex;

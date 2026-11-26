@@ -30,14 +30,26 @@ export async function chatJson(system: string, user: string): Promise<unknown> {
   return parseJson(completion.choices[0]?.message?.content ?? "{}");
 }
 
-export async function chatText(system: string, user: string): Promise<string> {
-  const completion = await client.chat.completions.create({
+export async function streamChat(
+  system: string,
+  user: string,
+  onToken: (text: string) => void,
+): Promise<string> {
+  const stream = await client.chat.completions.create({
     model: config.chatModel,
     temperature: 0,
+    stream: true,
     messages: [
       { role: "system", content: system },
       { role: "user", content: user },
     ],
   });
-  return completion.choices[0]?.message?.content?.trim() ?? "";
+  let answer = "";
+  for await (const chunk of stream) {
+    const text = chunk.choices[0]?.delta?.content ?? "";
+    if (!text) continue;
+    answer += text;
+    onToken(text);
+  }
+  return answer.trim();
 }

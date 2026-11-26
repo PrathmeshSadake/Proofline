@@ -67,27 +67,52 @@ app.get("/api/documents", async (req, res) => {
   }
 });
 
+function chatFailure(error: unknown): string {
+  const message = error instanceof Error ? error.message : "";
+  if (/ENOTFOUND|ECONNREFUSED|fetch failed|Connection error/i.test(message)) {
+    return "The model gateway is not running, so this question cannot be answered yet.";
+  }
+  return "Could not answer that question.";
+}
+
 app.post("/api/chat", async (req, res) => {
+  const session = await auth.api.getSession({
+    headers: fromNodeHeaders(req.headers),
+  });
+  const role = session?.user.role;
+  if (!session || typeof role !== "string" || !isRole(role)) {
+    res.status(401).json({ error: "sign in required" });
+    return;
+  }
+  const question =
+    typeof req.body?.question === "string" ? req.body.question.trim() : "";
+  if (!question) {
+    res.status(400).json({ error: "question is required" });
+    return;
+  }
+
+  res.status(200);
+  res.setHeader("Content-Type", "text/event-stream; charset=utf-8");
+  res.setHeader("Cache-Control", "no-cache, no-transform");
+  res.setHeader("Connection", "keep-alive");
+  res.setHeader("X-Accel-Buffering", "no");
+  res.flushHeaders();
+
+  const send = (payload: unknown) => {
+    res.write(`data: ${JSON.stringify(payload)}\n\n`);
+  };
+
   try {
-    const session = await auth.api.getSession({
-      headers: fromNodeHeaders(req.headers),
+    const reply = await answerQuestion(question, role, (text) => {
+      send({ type: "token", text });
     });
-    const role = session?.user.role;
-    if (!session || typeof role !== "string" || !isRole(role)) {
-      res.status(401).json({ error: "sign in required" });
-      return;
-    }
-    const question =
-      typeof req.body?.question === "string" ? req.body.question.trim() : "";
-    if (!question) {
-      res.status(400).json({ error: "question is required" });
-      return;
-    }
-    const reply = await answerQuestion(question, role);
-    res.json(reply);
+    send({ type: "sources", sources: reply.sources });
+    send({ type: "done" });
   } catch (error) {
     console.error(error);
-    res.status(500).json({ error: "could not answer" });
+    send({ type: "error", message: chatFailure(error) });
+  } finally {
+    res.end();
   }
 });
 
