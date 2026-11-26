@@ -1,0 +1,102 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 610" role="img" aria-labelledby="title desc">
+  <title id="title">Proofline architecture</title>
+  <desc id="desc">A question enters through nginx. NeMo Guardrails checks the input and the output. The API searches Qdrant by role and calls OpenAI through the Langfuse gateway. Langfuse stores traces and eval scores. The inbox worker records documents.</desc>
+  <defs>
+    <filter id="rough" x="-3%" y="-3%" width="106%" height="106%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="4" result="noise"/>
+      <feDisplacementMap in="SourceGraphic" in2="noise" scale="1.1" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="arrow" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M2 2 L10 6 L2 10 Z" fill="#1e1e1e"/>
+    </marker>
+  </defs>
+  <rect width="1120" height="610" fill="#fffdf8"/>
+  <style>
+    text { font-family: "Comic Sans MS", "Segoe Print", "Chalkboard SE", cursive; fill: #1e1e1e; }
+    .box { stroke: #1e1e1e; stroke-width: 2.2; filter: url(#rough); }
+    .line { fill: none; stroke: #1e1e1e; stroke-width: 2; marker-end: url(#arrow); }
+    .label { font-size: 13px; }
+  </style>
+
+  <text x="28" y="32" font-size="15">Question</text>
+  <text x="28" y="400" font-size="15">Documents</text>
+
+  <rect class="box" x="28" y="70" width="120" height="64" rx="10" fill="#fff3bf"/>
+  <text x="88" y="108" text-anchor="middle" font-size="18">You</text>
+
+  <rect class="box" x="196" y="56" width="156" height="88" rx="10" fill="#d0ebff"/>
+  <text x="274" y="90" text-anchor="middle" font-size="18">nginx :80</text>
+  <text x="274" y="114" text-anchor="middle" class="label">only public port</text>
+
+  <rect class="box" x="412" y="24" width="148" height="58" rx="10" fill="#d0ebff"/>
+  <text x="486" y="58" text-anchor="middle" font-size="18">React</text>
+
+  <rect class="box" x="400" y="108" width="168" height="80" rx="10" fill="#a5d8ff"/>
+  <text x="484" y="140" text-anchor="middle" font-size="18">API</text>
+  <text x="484" y="164" text-anchor="middle" class="label">Express · role check</text>
+
+  <rect class="box" x="648" y="20" width="210" height="68" rx="10" fill="#e5dbff"/>
+  <text x="753" y="48" text-anchor="middle" font-size="17">Langfuse gateway</text>
+  <text x="753" y="70" text-anchor="middle" class="label">chat and embeddings</text>
+
+  <rect class="box" x="648" y="112" width="210" height="76" rx="10" fill="#ffc9c9"/>
+  <text x="753" y="144" text-anchor="middle" font-size="16">NeMo Guardrails</text>
+  <text x="753" y="166" text-anchor="middle" class="label">input · output · PII</text>
+
+  <rect class="box" x="924" y="24" width="160" height="60" rx="10" fill="#d0bfff"/>
+  <text x="1004" y="60" text-anchor="middle" font-size="18">OpenAI</text>
+
+  <path class="line" d="M148 102 H194"/>
+  <path class="line" d="M352 78 H410"/>
+  <path class="line" d="M352 112 C 376 112, 378 140, 398 148"/>
+  <path class="line" d="M568 128 H646"/>
+  <path class="line" d="M520 108 C 560 70, 600 50, 646 48"/>
+  <path class="line" d="M753 112 V90"/>
+  <path class="line" d="M858 54 H922"/>
+  <text x="372" y="66" class="label">/</text>
+  <text x="360" y="136" class="label">/api</text>
+  <text x="578" y="118" class="label">rails</text>
+  <text x="586" y="96" class="label">chat</text>
+
+  <rect class="box" x="196" y="250" width="176" height="72" rx="10" fill="#d3f9d8"/>
+  <text x="284" y="280" text-anchor="middle" font-size="17">App Postgres</text>
+  <text x="284" y="302" text-anchor="middle" class="label">users · documents</text>
+
+  <rect class="box" x="412" y="250" width="168" height="72" rx="10" fill="#d3f9d8"/>
+  <text x="496" y="280" text-anchor="middle" font-size="17">App Redis</text>
+  <text x="496" y="302" text-anchor="middle" class="label">jobs · rate limit</text>
+
+  <rect class="box" x="620" y="250" width="200" height="72" rx="10" fill="#b2f2bb"/>
+  <text x="720" y="280" text-anchor="middle" font-size="17">Qdrant</text>
+  <text x="720" y="302" text-anchor="middle" class="label">search filtered by role</text>
+
+  <path class="line" d="M450 188 C 400 220, 320 230, 284 248"/>
+  <path class="line" d="M484 188 V248"/>
+  <path class="line" d="M530 188 C 600 220, 680 230, 720 248"/>
+
+  <rect class="box" x="28" y="430" width="240" height="156" rx="12" fill="#ffe8cc"/>
+  <text x="148" y="458" text-anchor="middle" font-size="18">data/inbox</text>
+  <text x="44" y="488" font-size="14">company, support</text>
+  <text x="44" y="508" font-size="13">employee · HR · admin</text>
+  <text x="44" y="534" font-size="14">employees</text>
+  <text x="44" y="554" font-size="13">HR · admin</text>
+  <text x="44" y="580" font-size="14">hr-staff, admin</text>
+
+  <rect class="box" x="320" y="468" width="156" height="74" rx="10" fill="#ffd8a8"/>
+  <text x="398" y="498" text-anchor="middle" font-size="18">Worker</text>
+  <text x="398" y="520" text-anchor="middle" class="label">watches the inbox</text>
+
+  <rect class="box" x="620" y="430" width="464" height="128" rx="12" fill="#f3f0ff"/>
+  <text x="852" y="468" text-anchor="middle" font-size="18">Langfuse</text>
+  <text x="852" y="494" text-anchor="middle" class="label">traces · scores · dataset evals</text>
+  <text x="852" y="518" text-anchor="middle" class="label">own Postgres, Redis, ClickHouse, MinIO</text>
+  <text x="852" y="540" text-anchor="middle" class="label">separate from the app database</text>
+
+  <path class="line" d="M268 508 H318"/>
+  <path class="line" d="M360 468 C 330 420, 300 360, 284 324"/>
+  <path class="line" d="M420 468 C 460 420, 490 360, 496 324"/>
+  <path class="line" d="M476 500 C 560 460, 660 380, 720 324"/>
+  <path class="line" d="M900 88 C 1040 140, 1040 360, 980 428"/>
+  <text x="1044" y="250" class="label">traces</text>
+
+</svg>

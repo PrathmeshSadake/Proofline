@@ -1,12 +1,22 @@
 # Proofline — build walkthrough
 
-The running stack is already in the repo. This file is the RAG pipeline you add inside `backend/src`, in order. Models are OpenAI, reached through the Langfuse AI Gateway. Qdrant, chunking, hybrid retrieval, re-ranking, TFF, and the reliability gate stay as specified in the [README](README.md).
+The running stack is already in the repo. This file is the RAG pipeline you add inside `backend/src`, in order. Models are OpenAI, reached through the Langfuse AI Gateway. Who can retrieve a folder is in the README and in `backend/src/access.ts`.
+
+## Pipeline numbers
+
+- Children are about 256 tokens. Parents are about 1,500 tokens, stored in `chunk_parents`. Embed `heading path + child`. Tables are their own chunks. Embeddings are `text-embedding-3-small`, 1,536 dimensions.
+- Hybrid search fuses dense and BM25 with Reciprocal Rank Fusion, k = 60. BM25 weight is 1.5 when the query has a code or id, otherwise 1. Paraphrases weigh 0.5. Keep about 40 candidates. Every search also filters `is_latest` and `acl_roles`.
+- Re-rank those 40 through the gateway, scores 0 to 1. If that call fails, keep fusion order and set `rerankerOk = false`.
+- TFF: drop scores under 0.30 and under half the top score, one child per parent, at most 3 chunks per document, then pack parent text into 3,000 tokens. `topScore ≥ 0.6` is strong evidence. If nothing survives, say not found and do not call the chat model.
+- The gate checks that every `[S#]` exists, factual sentences are cited, numbers appear in the cited source, and a model agrees the source supports the claim. One revision, then an honest failure.
+- NeMo Guardrails checks the question before retrieval and the answer after the gate. It masks PII. It does not choose which documents a role can see.
+- Evals run in Langfuse. Each golden question passes 3 times with the cache off. Faithfulness stays at or above 0.85. Unanswerable questions return `not_found`.
 
 Work in this order. Each step names the file to add and how you know it is done.
 
 ## 0. Stack is up
 
-Follow **Run** and **OpenAI in the gateway** in the README.
+Follow **Run** in the README.
 
 Done when `http://localhost/api/health` reports postgres, redis, and qdrant true, Langfuse is on `http://127.0.0.1:3000`, and `http://127.0.0.1:3031/health` returns ok.
 
@@ -44,7 +54,7 @@ Done when a long PDF produces children with a section path, and parents exist in
 
 Add `backend/src/ingest/index.ts`. Create collection `kb_chunks` if it is missing: dense vector `dense`, size 1536, cosine distance, plus a sparse vector `bm25`.
 
-Upsert points with the payload in the README (`is_latest`, `version`, `doc_id`, `parent_id`, `section_path`, pages, `text`, `acl_roles`). Copy `acl_roles` from the `documents` row onto every chunk. On a new version, set the previous points’ `is_latest` to false. Then delete Redis cache keys and Qdrant `query_cache` points that cite that `doc_id`.
+Upsert points with `is_latest`, `version`, `doc_id`, `parent_id`, `section_path`, pages, `text`, and `acl_roles`. Copy `acl_roles` from the `documents` row onto every chunk. On a new version, set the previous points’ `is_latest` to false. Then delete Redis cache keys and Qdrant `query_cache` points that cite that `doc_id`.
 
 A removed inbox file deletes its points and marks the row `deleted`. The same `content_hash` does not re-embed.
 
@@ -62,7 +72,7 @@ Done when a wrong password 5 times in 15 minutes is locked out, and the 21st cha
 
 ## 6. Retrieve, re-rank, TFF
 
-Add `backend/src/retrieve.ts`, `rerank.ts`, and `tff.ts` using the RRF, re-rank, and TFF rules in the README. Every search filters `acl_roles` to the caller’s role from `backend/src/access.ts`. An employee asking about a salary or an HR asking about another HR person gets no chunks, then “not found”. Re-rank through `chatJson` on the gateway. Write the ledger (every candidate, kept or cut, and why) onto the Langfuse trace.
+Add `backend/src/retrieve.ts`, `rerank.ts`, and `tff.ts` using the rules under Pipeline numbers. Every search filters `acl_roles` to the caller’s role from `backend/src/access.ts`. An employee asking about a salary or an HR asking about another HR person gets no chunks, then “not found”. Re-rank through `chatJson` on the gateway. Write the ledger (every candidate, kept or cut, and why) onto the Langfuse trace.
 
 Done when a question that names an exact code finds it via BM25, a paraphrase finds it via the dense vector, an off-topic question (“capital of France”, if that is not in your documents) produces no sources, and a stopped gateway still returns an answer with `rerankerOk: false`.
 
@@ -70,13 +80,23 @@ Done when a question that names an exact code finds it via BM25, a paraphrase fi
 
 Add `backend/src/generate.ts`, `gate.ts`, and `pipeline.ts`. `POST /api/chat` streams SSE.
 
-The system prompt tells the model to answer only from `<source id="S1">` blocks, cite every factual sentence, and reply `NOT_FOUND` when the sources do not contain the answer. The gate checks are in the README. One revision, then a verified failure message.
+The system prompt tells the model to answer only from `<source id="S1">` blocks, cite every factual sentence, and reply `NOT_FOUND` when the sources do not contain the answer. The gate checks are under Pipeline numbers. One revision, then a verified failure message.
 
 Also add `POST /api/v1/chat/completions` returning a normal JSON chat completion, for evals.
 
 Done when a cited answer streams token by token, a made-up number is retracted, and `curl -N localhost/api/chat` shows `status`, `sources`, `token`, and `final` events.
 
-## 8. Frontend
+## 8. NeMo Guardrails
+
+Add a Python service in `guardrails/` and a `guardrails` container on the Docker network. Publish nothing. The API calls `http://guardrails:8000`.
+
+NeMo runs an input rail before retrieval and an output rail after the reliability gate. `config.yml` sends NeMo's own model calls to `LLM_BASE_URL` with `GATEWAY_KEY`, so they show up on the same Langfuse trace. `rails.co` has two flows.
+
+The input rail blocks jailbreaks and attempts to override the system prompt, and masks PII before the question is cached or traced. The output rail masks PII and blocks an answer that repeats the system prompt. A block is an SSE `final` with status `blocked`, and retrieval does not run. Document access stays the Qdrant `acl_roles` filter.
+
+Done when a jailbreak returns `blocked` with no Qdrant search, an employee asking for a salary is still stopped by the role filter, and a phone number in an answer is masked.
+
+## 9. Frontend
 
 Extend `frontend/src`. Three views: login, chat, admin.
 
@@ -86,12 +106,14 @@ The dev server proxies `/api` to `127.0.0.1:4000`. The Docker build talks to the
 
 Done when you can sign in on http://localhost, ask a question, and see a citation.
 
-## 9. Evals
+## 10. Observability and evals in Langfuse
 
-Add `eval/golden.jsonl`, one JSON object per line: the question, whether it is answerable, and the facts that must appear.
+One trace per question, named `rag_pipeline`. Spans, in order: input rail, retrieve, rerank, tff, generate, gate, output rail. Put the retrieval ledger on the retrieve span.
 
-Run each answerable question 3 times with the cache bypassed. All 3 must pass. Faithfulness, judged by `CHAT_MODEL` through the gateway, stays at or above 0.85. Every unanswerable question returns `not_found`.
+Scores on that trace: `status` (categorical), `faithfulness` (0 to 1), and `guardrail` (1 or 0).
 
-The version test from the README (change one fact, re-ingest, ask for the old fact) must return no chunk with the old version.
+Add `eval/golden.jsonl`, one JSON object per line: the question, whether it is answerable, and the facts that must appear. Load it as a Langfuse dataset. Each item runs 3 times with the cache bypassed. The run passes only when every answerable item passes all 3 runs, faithfulness is at least 0.85, and every unanswerable item is `not_found`. Read the scores in the Langfuse UI at `http://127.0.0.1:3000`.
 
-Done when `eval/` prints a pass/fail line you can re-run after any change to prompts, chunk size, or the TFF thresholds.
+A version test changes one fact, re-ingests the file, asks for the old fact, and expects no chunk with the old `version`.
+
+Done when one chat shows all seven spans, and a dataset run fails after you break the citation prompt.
