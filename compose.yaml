@@ -1,0 +1,146 @@
+# One command starts the site and Langfuse.
+# Only nginx publishes a port on 0.0.0.0. Everything else is on 127.0.0.1
+# or stays on the Docker network, so an EC2 security group that opens port 80
+# exposes the site and nothing else.
+#
+# Langfuse ships with its own Postgres and Redis. The app does not use those.
+# app-postgres and app-redis belong to this app. See the walkthrough.
+
+name: proofline
+
+include:
+  - path: infra/langfuse/docker-compose.yml
+    env_file: infra/langfuse/.env
+
+services:
+  nginx:
+    image: nginx:1.27-alpine
+    restart: unless-stopped
+    ports:
+      - "${HTTP_PORT:-80}:80"
+    volumes:
+      - ./infra/nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      web:
+        condition: service_healthy
+      api:
+        condition: service_healthy
+
+  web:
+    build: ./frontend
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8081:80"
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1/"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  api:
+    build: ./backend
+    restart: unless-stopped
+    environment: &app-env
+      PORT: "4000"
+      DATABASE_URL: postgresql://postgres:${APP_POSTGRES_PASSWORD:-change-me}@app-postgres:5432/${APP_POSTGRES_DB:-app}
+      REDIS_URL: redis://app-redis:6379/0
+      QDRANT_URL: http://qdrant:6333
+      INBOX_DIR: /data/inbox
+      LLM_BASE_URL: ${LLM_BASE_URL:-http://langfuse-ai-gateway:3031/openai/v1}
+      GATEWAY_KEY: ${GATEWAY_KEY:-}
+      CHAT_MODEL: ${CHAT_MODEL:-gpt-4.1-mini}
+      EMBED_MODEL: ${EMBED_MODEL:-text-embedding-3-small}
+      LANGFUSE_PUBLIC_KEY: ${LANGFUSE_PUBLIC_KEY:-pk-lf-local}
+      LANGFUSE_SECRET_KEY: ${LANGFUSE_SECRET_KEY:-sk-lf-local}
+      LANGFUSE_HOST: ${LANGFUSE_HOST:-http://langfuse-web:3000}
+      JWT_SECRET: ${JWT_SECRET:-change-me}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-you@example.com}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-change-me}
+    ports:
+      - "127.0.0.1:4000:4000"
+    volumes:
+      - ./data/inbox:/data/inbox
+    depends_on:
+      app-postgres:
+        condition: service_healthy
+      app-redis:
+        condition: service_healthy
+      qdrant:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 8
+      start_period: 10s
+
+  worker:
+    build: ./backend
+    command: ["node", "dist/worker.js"]
+    restart: unless-stopped
+    environment: *app-env
+    volumes:
+      - ./data/inbox:/data/inbox
+    depends_on:
+      app-postgres:
+        condition: service_healthy
+      app-redis:
+        condition: service_healthy
+
+  # Official image. Compose pulls it. Dashboard: http://127.0.0.1:6333/dashboard
+  qdrant:
+    image: qdrant/qdrant:v1.15.4
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:6333:6333"
+    volumes:
+      - qdrant:/qdrant/storage
+
+  app-redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:6380:6379"
+    volumes:
+      - app-redis:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  app-postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${APP_POSTGRES_PASSWORD:-change-me}
+      POSTGRES_DB: ${APP_POSTGRES_DB:-app}
+    ports:
+      - "127.0.0.1:5434:5432"
+    volumes:
+      - app-pg:/var/lib/postgresql/data
+      - ./infra/postgres/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d ${APP_POSTGRES_DB:-app}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # Langfuse publishes these on every interface. Keep them on localhost.
+  # Reach the UI through an SSH tunnel when the box is on the internet.
+  langfuse-web:
+    ports: !override
+      - "127.0.0.1:3000:3000"
+  langfuse-ai-gateway:
+    ports: !override
+      - "127.0.0.1:3031:3031"
+  minio:
+    ports: !override
+      - "127.0.0.1:9090:9000"
+      - "127.0.0.1:9091:9001"
+
+volumes:
+  qdrant:
+  app-redis:
+  app-pg:

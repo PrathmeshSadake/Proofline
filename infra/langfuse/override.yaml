@@ -1,7 +1,0 @@
-services:
-  langfuse-web:
-    environment:
-      LANGFUSE_LLM_CONNECTION_WHITELISTED_HOST: ollama
-  langfuse-ai-gateway:
-    environment:
-      LANGFUSE_LLM_CONNECTION_WHITELISTED_HOST: ollama

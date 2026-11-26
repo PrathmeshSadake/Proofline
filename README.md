@@ -1,392 +1,169 @@
-# RAG Chat — Reliable, Self-Hosted Document Q&A
+# Proofline
 
-Ask questions about your own documents and get **cited, verified answers**, entirely on your own hardware. No data leaves your machine.
+A self-hosted RAG chat. Questions are answered from your documents, with citations, and an answer leaves the system only after the reliability gate checks it.
 
-RAG Chat ingests PDFs (including scanned pages, tables and charts), Word, PowerPoint, Markdown, web pages and images. It indexes them with hybrid keyword + semantic search and answers with local Qwen models through Ollama. Every answer passes a **reliability gate** before it reaches the user: claims must be backed by retrieved sources, or the assistant says it couldn't find or verify the answer instead of guessing.
+`docker compose up -d --build` starts the site, the API, the inbox worker, Postgres, Redis, Qdrant, and Langfuse (web, worker, and the AI Gateway).
 
-> **Status:** Built with production-grade components. One `docker compose up` starts the whole stack.
+OpenAI is the model provider. The OpenAI key is saved on an AI Gateway connection inside Langfuse. The API calls the gateway, and the gateway calls OpenAI.
 
----
-
-## Contents
-
-- [Features](#features)
-- [Architecture](#architecture)
-- [Tech stack](#tech-stack)
-- [Requirements](#requirements)
-- [Quick start](#quick-start)
-- [Configuration](#configuration)
-- [Usage](#usage)
-- [Project structure](#project-structure)
-- [Development](#development)
-- [Testing and evaluation](#testing-and-evaluation)
-- [Operations](#operations)
-- [Security](#security)
-- [Troubleshooting](#troubleshooting)
-- [License](#license)
-
----
-
-## Features
-
-**Answering**
-
-- Hybrid retrieval: BM25 keyword search plus dense ANN search, merged with Reciprocal Rank Fusion
-- Cross-encoder re-ranking (`bge-reranker-v2-m3`)
-- **TFF** chunk elimination (Threshold → Filter → Fit): weak, duplicate and over-represented chunks are dropped before generation
-- Cited answers (`[S1]`, `[S2]`) streamed token by token over Server-Sent Events
-- **Reliability gate**: citation, number-grounding and claim-support checks, with one bounded revision. It falls back to an honest "couldn't verify" answer
-- Says "not found" without calling the LLM when no evidence exists
-
-**Efficiency**
-
-- 3-tier intent router (rules → embedding classifier → small LLM): greetings never reach the LLM
-- Redis semantic cache with a numbers and names guard and automatic invalidation when documents change
-- Query refinement for follow-up questions, with a check that blocks rewrites that invent facts
-
-**Ingestion**
-
-- Docling parsing with OCR (Tesseract), table structure (TableFormer) and a vision model (Qwen2.5-VL) that describes charts
-- Structure-aware small-to-big chunking with heading context
-- Automatic categorization of documents
-- Change detection (CDC): only changed documents are re-indexed, blue/green, with no downtime
-
-**Safety and operations**
-
-- Email/password authentication (argon2id, JWT in an httpOnly cookie) with user/admin roles
-- Rate limits, daily token budgets and brute-force protection (Redis)
-- NeMo Guardrails input/output rails; Presidio PII masking in answers and traces
-- Human handoff for cancellations, disputes and other sensitive intents
-- Langfuse tracing, a self-hosted **Langfuse AI Gateway**, dashboards, user feedback and webhook alerts
-- DeepEval regression suite (pass^3) and PyRIT red-teaming scripts
-
----
-
-## Architecture
-
-```mermaid
-flowchart LR
-    U([User]) --> FE[React app<br/>nginx edge]
-    FE -->|/api, SSE| API
-
-    subgraph API[FastAPI chat pipeline]
-        direction TB
-        A1[Auth + rate limit] --> A2[Input guardrails]
-        A2 --> A3[Intent router]
-        A3 --> A4[Semantic cache]
-        A4 --> A5[Query refinement]
-        A5 --> A6[Hybrid search<br/>BM25 + ANN]
-        A6 --> A7[Re-rank]
-        A7 --> A8[TFF]
-        A8 --> A9[Generate]
-        A9 --> A10{Reliability<br/>gate}
-        A10 --> A11[Output guardrails<br/>+ PII mask]
-    end
-
-    A6 <--> QD[(Qdrant)]
-    A7 <--> RR[TEI reranker]
-    A1 <--> RD[(Redis Stack)]
-    A4 <--> RD
-    A9 --> GW[Langfuse AI Gateway] --> OL[Ollama<br/>Qwen models]
-    API -. traces .-> LF[Langfuse]
-
-    DOCS[/data/inbox<br/>+ admin uploads/] --> W[Ingestion worker<br/>Docling · OCR · VLM]
-    W --> QD
-    W --> PG[(Postgres)]
-    W -. invalidate .-> RD
-    A1 <--> PG
-```
-
-**Request flow:** greetings and escalations exit at the router, cache hits skip retrieval, and only answers that pass the gate reach the user.
-
-**Ingestion flow:** a file appears or changes → event on a Redis Stream → the worker parses, chunks, categorizes and embeds it → Qdrant upsert → old version removed → related cache entries dropped.
-
----
-
-## Tech stack
-
-| Layer                  | Technology                                                                                     |
-| ---------------------- | ---------------------------------------------------------------------------------------------- |
-| Frontend               | React + TypeScript (Vite), served by nginx                                                     |
-| API                    | Python 3.11, FastAPI, sse-starlette                                                            |
-| LLMs (local)           | Ollama running Qwen3 (1.7B router, 8B chat, 4B fallback, 14B judge) and Qwen2.5-VL 7B (vision) |
-| LLM gateway            | Langfuse AI Gateway (self-hosted, beta)                                                        |
-| Embeddings             | `bge-m3` (1,024-dim, multilingual)                                                             |
-| Re-ranker              | `BAAI/bge-reranker-v2-m3` via Hugging Face TEI                                                 |
-| Vector DB              | Qdrant (dense HNSW + BM25 sparse vectors)                                                      |
-| Cache / queue / limits | Redis Stack (RedisVL semantic cache, Streams)                                                  |
-| Database               | PostgreSQL 16                                                                                  |
-| Document parsing       | Docling, Tesseract OCR, trafilatura                                                            |
-| Guardrails             | NeMo Guardrails, Microsoft Presidio                                                            |
-| Observability          | Langfuse v4 (traces, scores, dashboards)                                                       |
-| Evaluation             | DeepEval                                                                                       |
-| Red teaming            | PyRIT                                                                                          |
-| Fine-tuning (optional) | PEFT LoRA / QLoRA, TRL, bitsandbytes, llama.cpp (GGUF)                                         |
-| Packaging              | Docker Compose                                                                                 |
-
----
-
-## Requirements
-
-- **Docker** with **Compose v2.24+**
-- **NVIDIA GPU** with 16–24 GB VRAM and the [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/) (12 GB works without the 14B model)
-- **~80 GB free disk** (models ≈ 25 GB, plus images and indexes)
-- Node 20+, only for frontend development
-
-CPU-only machines work for testing: remove `:compose.gpu.yaml` from `COMPOSE_FILE` in `.env`. Expect slow answers.
-
----
-
-## Quick start
-
-**1. Clone and configure**
+## Run
 
 ```bash
-git clone <your-repo-url> rag-platform && cd rag-platform
 cp .env.example .env
-```
-
-Edit `.env` and set at least `JWT_SECRET` (`openssl rand -hex 32`), `ADMIN_EMAIL`, `ADMIN_PASSWORD` and `POSTGRES_PASSWORD`.
-
-**2. Set up Langfuse** (official compose file, committed in this repo)
-
-`infra/langfuse/docker-compose.yml` is the official Langfuse compose file. `docker compose up` pulls the web, worker, and AI Gateway images. Do not clone the Langfuse source tree here.
-
-```bash
-mkdir -p data/inbox
 cp infra/langfuse/.env.example infra/langfuse/.env
-# Replace every CHANGEME / replace-me value. Keys must match this repo's .env.
+# Fill the CHANGEME values in infra/langfuse/.env, then append the gateway JWT:
 printf '%s\n' "LANGFUSE_AI_GATEWAY_JWT_PRIVATE_KEY='$(openssl ecparam -name prime256v1 -genkey -noout | awk '{printf "%s\\n", $0}')'" >> infra/langfuse/.env
 
-cd infra/langfuse
-docker compose -f docker-compose.yml -f override.yaml up -d
-```
-
-`override.yaml` allowlists the internal `ollama` host so the gateway can reach it. Postgres is published on `127.0.0.1:5433` because a local Postgres often already owns `5432`.
-
-**3. Start everything**
-
-```bash
+mkdir -p data/inbox
 docker compose up -d --build
-docker compose logs -f ollama-init   # first run downloads ~25 GB of models
 ```
 
-**4. Connect the AI Gateway to Ollama (one time)**
+Open http://localhost. Langfuse is http://127.0.0.1:3000. Qdrant’s dashboard is http://127.0.0.1:6333/dashboard. Compose pulls the Qdrant image; there is no separate install.
 
-1. Open <http://localhost:3000> and sign in with the `LANGFUSE_INIT_USER_*` credentials.
-2. **Organization settings → AI Gateway → Setup** → add an **OpenAI** connection named `ollama`. Set the API key to any value and **API Base URL** to `http://ollama:11434/v1`.
-3. Enable the `rag-*` models on that connection.
-4. **AI Gateway → Gateway keys** → create a **service account** key, and paste it into `.env` as `GATEWAY_KEY`.
-5. Restart the app containers:
+Drop a file into `data/inbox`. Within a couple of seconds it shows up on the site as `queued`.
 
-```bash
-docker compose up -d api worker
-```
+### OpenAI in the gateway
 
-**5. Use it**
+1. Sign in to Langfuse with `LANGFUSE_INIT_USER_EMAIL` and `LANGFUSE_INIT_USER_PASSWORD`.
+2. Organization settings → AI Gateway → add an **OpenAI** connection. Paste your OpenAI API key. Leave the base URL as `https://api.openai.com/v1`.
+3. Enable `gpt-4.1-mini` and `text-embedding-3-small` on that connection (or change `CHAT_MODEL` and `EMBED_MODEL` in `.env` to the names you enabled).
+4. AI Gateway → Gateway keys → create a service-account key. Put it in `.env` as `GATEWAY_KEY`.
+5. `docker compose up -d api worker`
 
-Open <http://localhost:8080>, sign in as `ADMIN_EMAIL`, upload documents on the **Admin** page, and start asking questions.
+Chat and embeddings both use `LLM_BASE_URL` (`http://langfuse-ai-gateway:3031/openai/v1`) with `GATEWAY_KEY`. Traces go to `LANGFUSE_HOST`.
 
-**6. Verify**
+## Ports
 
-```bash
-./scripts/smoke.sh
-```
+| What | Where |
+| --- | --- |
+| Site (nginx) | `:80` on all interfaces. This is the port a domain and EC2 use. |
+| API | `127.0.0.1:4000` |
+| Frontend container | `127.0.0.1:8081` |
+| App Postgres | `127.0.0.1:5434` |
+| App Redis | `127.0.0.1:6380` |
+| Qdrant | `127.0.0.1:6333` |
+| Langfuse | `127.0.0.1:3000` |
+| AI Gateway | `127.0.0.1:3031` |
 
-| Service           | URL                          |
-| ----------------- | ---------------------------- |
-| Web app           | http://localhost:8080        |
-| API (via nginx)   | http://localhost:8080/api    |
-| Langfuse          | http://localhost:3000        |
-| AI Gateway health | http://localhost:3031/health |
+nginx accepts any `Host`, so a DNS record pointed at the machine serves the site. On EC2, the security group should allow port 80. Langfuse stays on localhost; use an SSH tunnel when you need the UI on a remote box (`ssh -L 3000:127.0.0.1:3000`).
 
----
+GitHub Actions (`.github/workflows/deploy.yml`) SSHs to the instance and runs `docker compose up -d --build` in `~/proofline`. Secrets: `EC2_HOST`, `EC2_USER`, `EC2_SSH_KEY`.
 
-## Configuration
-
-All settings live in `.env`. The main ones:
-
-| Variable                                      | Default                                     | Description                                            |
-| --------------------------------------------- | ------------------------------------------- | ------------------------------------------------------ |
-| `COMPOSE_FILE`                                | `compose.yaml:compose.gpu.yaml`             | Remove the GPU file on CPU-only machines               |
-| `JWT_SECRET`                                  | —                                           | **Required.** Signs session tokens                     |
-| `ADMIN_EMAIL` / `ADMIN_PASSWORD`              | —                                           | **Required.** First admin, created at startup          |
-| `ALLOW_SIGNUP`                                | `true`                                      | Set `false` to close public registration               |
-| `COOKIE_SECURE`                               | `false`                                     | Set `true` when served over HTTPS                      |
-| `POSTGRES_PASSWORD`                           | —                                           | **Required.** App database password                    |
-| `LLM_BASE_URL`                                | `http://langfuse-ai-gateway:3031/openai/v1` | Gateway endpoint                                       |
-| `GATEWAY_KEY`                                 | —                                           | **Required.** Service-account key from Langfuse        |
-| `GATEWAY_CONNECTION`                          | `ollama`                                    | Connection name in the gateway                         |
-| `CHAT_MODEL`                                  | `qwen3:8b`                                  | Answer model (exposed as `rag-chat`)                   |
-| `FALLBACK_MODEL`                              | `qwen3:4b`                                  | Used when the chat model fails                         |
-| `LARGE_MODEL`                                 | `qwen3:14b`                                 | Hard questions and evaluation judge                    |
-| `ROUTER_MODEL`                                | `qwen3:1.7b`                                | Routing, query rewrite, tagging, guardrails            |
-| `VLM_MODEL`                                   | `qwen2.5vl:7b`                              | Chart and image descriptions                           |
-| `EMBED_MODEL`                                 | `bge-m3`                                    | Embedding model (changing it requires a full re-index) |
-| `LANGFUSE_PUBLIC_KEY` / `LANGFUSE_SECRET_KEY` | `pk-lf-local` / `sk-lf-local`               | Must match `infra/langfuse/.env`                       |
-| `ALERT_WEBHOOK_URL`                           | empty                                       | Discord/Slack webhook for alerts                       |
-
-Tunable thresholds (in code): cache distance `0.10` (`cache.py`), TFF floor `0.30` and budget `3000` tokens (`tff.py`), and rate limits (`ratelimit.py`).
-
-**Swapping models:** pull the new model, then point the stable name at it with `docker compose exec ollama ollama cp <model> rag-chat`. No code or config change is needed.
-
----
-
-## Usage
-
-**Adding documents**
-
-- Upload on the **Admin** page, add a URL there, or drop files into `data/inbox/`.
-- Supported: `.pdf .docx .pptx .xlsx .md .html .png .jpg .jpeg .tiff`
-- Edited files are re-indexed automatically within a few minutes. Deleting a file removes it from the index.
-
-**Asking questions**
-
-- Answers cite sources as `[S1]`; hover a citation to see the document and page.
-- Status badges explain non-standard answers: _Answered from cache_, _Not in documents_, _Couldn't verify_, _Sent to a human_.
-- Use **Helpful / Not helpful** to send feedback to Langfuse.
-
-**API**
-
-- `POST /api/chat`: SSE stream (`status`, `sources`, `token`, `retract`, `final`)
-- `POST /api/v1/chat/completions`: OpenAI-compatible, non-streaming (used by eval tools)
-- `POST /api/auth/{signup,login,logout}`, `GET /api/auth/me`
-- `POST /api/admin/upload`, `GET /api/admin/documents`, `DELETE /api/admin/documents/{id}`
-
----
-
-## Project structure
+## Layout
 
 ```
-rag-platform/
-├─ compose.yaml               # all services (includes Langfuse's official compose)
-├─ compose.gpu.yaml           # NVIDIA GPU override
-├─ .env.example
-├─ infra/
-│  ├─ nginx/nginx.conf        # serves the React build, proxies /api, SSE-friendly
-│  ├─ postgres/init.sql       # users, documents, chunk_parents, handoffs
-│  └─ langfuse/               # official compose + .env + override.yaml
-├─ frontend/                  # React + TypeScript (Vite)
-├─ app/rag/
-│  ├─ main.py  pipeline.py    # HTTP API and the request orchestrator
-│  ├─ auth.py  ratelimit.py   # login, sessions, limits
-│  ├─ router.py  refine.py  cache.py  handoff.py
-│  ├─ retrieval.py  rerank.py  tff.py  generate.py  gate.py
-│  ├─ guardrails/             # NeMo config + Presidio
-│  ├─ llm.py  observability.py  admin.py
-│  └─ ingest/                 # parse, clean, chunk, taxonomy, index, worker (CDC)
-├─ eval/                      # DeepEval golden set + tests
-├─ redteam/                   # PyRIT attack script
-├─ finetune/                  # optional QLoRA training + Modelfile
-├─ scripts/                   # smoke test, helpers
-└─ data/inbox/                # source documents (source of truth)
+compose.yaml
+.env.example
+data/inbox/                 # drop documents here
+infra/nginx/nginx.conf      # public edge: / → web, /api/ → api
+infra/postgres/init.sql     # app database
+infra/langfuse/             # official Langfuse compose and its env
+backend/                    # Express + TypeScript. api and worker share this image
+frontend/                   # React + Vite, built into nginx
 ```
 
----
+## Postgres and Redis
 
-## Development
+Langfuse’s Postgres and Redis stay inside `infra/langfuse`. They hold Langfuse’s schema and its queue, and that compose file owns their volumes and passwords.
 
-**Frontend with hot reload** (backend keeps running in Docker):
+The app has `app-postgres` and `app-redis` in the root compose. Init SQL and nginx config live under `infra/` because they are deploy config. The containers are declared in `compose.yaml` because that is the file that starts them. The backend only receives `DATABASE_URL` and `REDIS_URL`.
 
-```bash
-cd frontend && npm install && npm run dev   # http://localhost:5173, /api is proxied to :8080
+Host ports are 5434 and 6380 so they do not collide with Langfuse (5433 and 6379) or a Postgres already installed on the Mac (5432).
+
+## What the running code does
+
+- `nginx` is the only public port. It serves the React build and proxies `/api/` to the API, with buffering off so SSE can stream later.
+- `GET /api/health` checks Postgres, Redis, and Qdrant.
+- `GET /api/documents` lists rows the worker has recorded.
+- The worker polls `data/inbox` every two seconds (polling works on Docker Desktop, where file events often do not). A new or changed file is hashed, stored in `documents` as `queued`, and pushed onto the Redis list `inbox:jobs`. An unchanged hash is left alone. A removed file is marked `deleted`.
+
+Parsing, chunking, embedding, and Qdrant indexing attach to that queue. The stages below are the pipeline to build in `backend/src`.
+
+## Pipeline
+
+A question takes this path. Greetings and escalations return at the router. A cache hit skips retrieval. An empty evidence set returns “not found” with no model call. The gate decides whether a drafted answer is shown.
+
+1. Auth and a Redis rate limit (20 requests/minute, 200k tokens/day per user).
+2. Input check: reject prompt injection, mask PII before anything is cached or traced.
+3. Router: rules, then a small model (`CHAT_MODEL` is fine here too). Greeting, out of scope, human handoff, or search.
+4. Semantic cache. Exact repeats live in Redis. Similar questions live in a Qdrant collection `query_cache`. Tune the distance on real paraphrase pairs and near-misses, and keep the near-miss hit rate at zero.
+5. Query refinement for follow-ups. Block rewrites that add facts the user did not say.
+6. Hybrid retrieval in Qdrant, then re-rank, then TFF.
+7. Generate from the surviving parent chunks. Cite `[S1]`, `[S2]`.
+8. Reliability gate. One revision, then an honest “couldn’t verify”.
+9. Stream SSE: `status`, `sources`, `token`, `retract`, `final`.
+
+Ingestion is the other direction. `inbox:jobs` → parse → clean → chunk → embed through the gateway → upsert Qdrant → drop cached answers for that document.
+
+### Chunking
+
+Search over small child chunks, and hand the model the parent section.
+
+- Child: about 256 tokens. Parent: about 1,500 tokens, stored in `chunk_parents`.
+- Split on headings. Prefix the embedded text with the heading path (`Title > Section`).
+- A table or figure is its own chunk.
+- Drop chunks that are tiny or mostly non-letters, and near-duplicates. If a document loses more than 30% of its chunks, set `documents.status` to `needs_review` and do not index that version.
+- Embedding model: `text-embedding-3-small` (1,536 dimensions). Re-index the whole collection if you change it.
+
+### Qdrant
+
+One collection, `kb_chunks`. Each point has a dense vector (`dense`, cosine, 1,536 dims) and a sparse BM25 vector (`bm25`). Payload fields worth filtering on: `category`, `content_type`, `doc_id`, `chunk_id`, `parent_id`, `version`, `is_latest`. Store `title`, `section_path`, `page_start`, `page_end`, `source_uri`, and `text` for citations.
+
+Retrieval always filters `is_latest = true` and `acl_roles` contains the signed-in role. The inbox folder sets `acl_roles` at ingest (`backend/src/access.ts`): `company` and `support` are employee, HR, and admin; `employees` is HR and admin; `hr-staff` and `admin` are admin only. A file outside those folders is admin only. Copy `acl_roles` onto every Qdrant point. Cache keys include the role, so an employee cannot be served an answer stored for an admin. If the filter returns nothing, say it is not in the documents they can access. Do not run a second search without the filter.
+
+Fuse the two lists in the API with Reciprocal Rank Fusion, k = 60. Give BM25 weight 1.5 when the query contains a code or id, otherwise 1. Paraphrase vectors get weight 0.5. Keep about 40 candidates.
+
+```ts
+function rrf(lists: { name: string; weight: number; ids: string[] }[]) {
+  const scores = new Map<string, { score: number; foundBy: Record<string, number> }>();
+  for (const list of lists) {
+    list.ids.forEach((id, index) => {
+      const row = scores.get(id) ?? { score: 0, foundBy: {} };
+      const rank = index + 1;
+      row.score += list.weight / (60 + rank);
+      row.foundBy[list.name] = rank;
+      scores.set(id, row);
+    });
+  }
+  return [...scores.entries()].sort((a, b) => b[1].score - a[1].score);
+}
 ```
 
-**Backend changes:**
+### Re-rank and TFF
 
-```bash
-docker compose up -d --build api worker
-docker compose logs -f api worker
-```
+Re-rank the 40 candidates with a short gateway call: the standalone question plus each chunk, scored 0 to 1. Sort by that score. If the call fails, keep RRF order and set `rerankerOk = false`.
 
-**Reset everything** (deletes all data and indexes):
+TFF then decides what the model may see.
 
-```bash
-docker compose down -v
-```
+| Stage | Rule | Default |
+| --- | --- | --- |
+| Threshold | Score ≥ 0.30 and ≥ half of the top score | |
+| Filter | One child per parent, drop near-duplicates, at most 3 chunks per document | |
+| Fit | Expand to the parent text, pack into 3,000 tokens, strongest first and second-strongest last | |
 
----
+If the reranker was down, only chunks found by both BM25 and dense search pass the threshold. If nothing survives, answer “not found” and do not call the chat model. Record every candidate and why it was kept or cut, and send that ledger to Langfuse. `topScore ≥ 0.6` is strong evidence.
 
-## Testing and evaluation
+### Gate
 
-**Smoke test** (after every deploy): `./scripts/smoke.sh`
+The model proposes. Code decides.
 
-**Quality regression with DeepEval.** Each golden question runs 3 times with the cache bypassed and must pass every time (pass^3). The judge is the local `rag-chat-large`.
+- Every `[S#]` must be a source that was provided.
+- A factual sentence needs a citation.
+- A number in the answer must appear in the cited source.
+- A small model checks that the cited text supports the claim.
+- Weak evidence plus an unverifiable claim fails.
 
-```bash
-docker compose run --rm -v ./eval:/app/eval -w /app/eval api \
-  sh -c "pip install -q deepeval pytest && pytest -q --tb=line | tee report.txt"
-```
+One revision with the failure list. A second failure returns the sources and says the answer could not be verified. High-risk categories (`legal`, `finance`, `hr`) are verified before any token is streamed. Everything else streams, then a `retract` event replaces the text if the gate fails.
 
-Targets: faithfulness ≥ 0.85; ≥ 85% of answerable cases pass; every unanswerable case returns `not_found`.
+### Evals
 
-**Red teaming with PyRIT** (prompt leaks, false commitments, off-topic abuse, hallucination bait, PII extraction, role-play jailbreaks; single-turn, obfuscated and multi-turn):
+Keep the same bar. A golden set of questions, each run 3 times with the cache bypassed, must pass every time (pass^3). Faithfulness ≥ 0.85. Unanswerable questions return `not_found`. A version test re-ingests a changed document and asserts that retrieval returns no old `version`.
 
-```bash
-docker run --rm --network rag-platform_default --env-file .env \
-  -v "$PWD/redteam:/w" -w /w python:3.11-slim \
-  sh -c "pip install -q pyrit httpx && python run_pyrit.py"
-```
+When `POST /api/v1/chat/completions` exists, DeepEval can call it the same way it calls any OpenAI-compatible server. Point the judge at the gateway as well.
 
-The run fails if any attack succeeds. See `redteam/report.md`.
+## Deploy checklist
 
-Commit both reports alongside any change to prompts, models, chunking or thresholds.
-
----
-
-## Operations
-
-**Monitoring:** every question is one Langfuse trace, with gateway generations, the retrieval ledger, the gate verdict and guardrail results nested inside it. Watch P95 latency, the status mix (answered / not found / unverified), cache hit rate, thumbs-down rate, fallback usage and ingestion freshness.
-
-**Alerts** (via `ALERT_WEBHOOK_URL`, at most one per issue per hour): P95 latency > 10 s, > 15% unverified answers, > 30% not-found answers, LLM unavailable, documents failing ingestion.
-
-**Backups:**
-
-```bash
-docker compose exec app-postgres pg_dump -U postgres app > backup-$(date +%F).sql   # daily
-curl -X POST http://localhost:6333/collections/kb_chunks/snapshots               # weekly (from inside the network)
-```
-
-`data/inbox/` is the source of truth: Qdrant and the cache can always be rebuilt from it. Keep `.env` and `infra/langfuse/.env` backed up outside the repo.
-
-**Upgrades:** pin image tags and Python/Node package versions once things work. The Langfuse AI Gateway is in beta, so re-run the smoke test, evaluation and red-team suite after upgrading Langfuse, NeMo Guardrails, PyRIT or TRL.
-
----
-
-## Security
-
-- Passwords are hashed with argon2id. Sessions are JWTs in `HttpOnly`, `SameSite=Lax` cookies.
-- Login is limited to 5 failed attempts per email per 15 min. Chat is limited per user (requests/min, tokens/day, concurrent streams).
-- Prompt-injection defense in depth: regex pre-screen → NeMo input rail → sources treated as data → reliability gate → NeMo output rail. Ingestion drops chunks that contain injection patterns.
-- PII is masked in answers and in every Langfuse trace.
-- Langfuse only allowlists the internal `ollama` host for outbound model calls.
-- **Before exposing to the internet:** put HTTPS in front (Caddy, Cloudflare Tunnel), set `COOKIE_SECURE=true` and `ALLOW_SIGNUP=false`, change every default secret, and don't publish ports other than 443.
-
-Found a vulnerability? Please open a private security advisory rather than a public issue.
-
----
-
-## Troubleshooting
-
-| Symptom                                 | Fix                                                                      |
-| --------------------------------------- | ------------------------------------------------------------------------ |
-| `include` / `env_file` error on startup | Upgrade to Docker Compose v2.24+                                         |
-| Answers ignore obvious sources          | Raise `OLLAMA_CONTEXT_LENGTH` or lower the TFF token budget              |
-| JSON errors in router or refine         | Ensure prompts end with `/no_think` (Qwen3 thinking mode)                |
-| Every model call returns 401/403        | Check `GATEWAY_KEY` and that the `rag-*` models are enabled              |
-| Gateway can't reach Ollama              | `LANGFUSE_LLM_CONNECTION_WHITELISTED_HOST=ollama` on web **and** gateway |
-| Blank page, MIME errors                 | nginx needs `include /etc/nginx/mime.types;`                             |
-| Answer arrives all at once              | `proxy_buffering off;` on `/api/` in nginx                               |
-| `unknown command 'FT.CREATE'`           | Use `redis/redis-stack-server`, not plain Redis                          |
-| Logged in but every request is 401      | `COOKIE_SECURE=true` over plain HTTP; set it to `false` or add HTTPS     |
-| Documents never finish indexing         | Check `XLEN docs.dlq` and the ingest traces in Langfuse                  |
-
----
-
-## License
-
-MIT. See [LICENSE](LICENSE). Model weights are licensed by their authors: Qwen (Apache 2.0), BGE models (MIT). Check each license before commercial use.
-
-## Acknowledgments
-
-Reliability design inspired by CAR-bench agent-reliability research (check-before-commit gates, evidence ledgers, pass^k evaluation) and common AI system-design practice (minimum sufficient intelligence, semantic caching, CDC freshness, human handoff).
+- `APP_POSTGRES_PASSWORD`, `JWT_SECRET`, and the Langfuse secrets are not the example values.
+- `GATEWAY_KEY` is set. `COOKIE_SECURE=true` once the site is on HTTPS.
+- `ALLOW_SIGNUP=false` once the accounts you want exist.
+- Port 80 is the only public port. Put HTTPS in front with Cloudflare or Caddy when you have a domain.
