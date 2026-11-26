@@ -2,5 +2,3 @@
 .env
 node_modules
 dist
-data/inbox/*
-!data/inbox/.gitkeep

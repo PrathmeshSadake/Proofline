@@ -1,0 +1,180 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+2 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>
+endobj
+3 0 obj
+<< /Length 5782 >>
+stream
+BT /F2 16 Tf 1 0 0 1 54 716 Tm (Acceptable Use of Northline Systems) Tj ET
+BT /F1 10.5 Tf 1 0 0 1 54 697.5 Tm (Company laptops, email, Slack, Hourglass, and the robot cloud are for Northline work. This policy is) Tj ET
+BT /F1 10.5 Tf 1 0 0 1 54 683.5 Tm (company-wide. It tells you what you may do with a system. It does not list passwords, salary data,) Tj ET
+BT /F1 10.5 Tf 1 0 0 1 54 669.5 Tm (or the finance vault code.) Tj ET
+BT /F2 12 Tf 1 0 0 1 54 644 Tm (Accounts) Tj ET
+BT /F1 10.5 Tf 1 0 0 1 54 625.5 Tm (You receive one Northline account on your start date. The same account signs into email, Slack at) Tj ET
+BT /F1 10.5 Tf 1 0 0 1 54 611.5 Tm (northline.slack.com, the VPN, and Hourglass. Passwords are at least 14 characters. Northline will) Tj ET
+BT /F1 10.5 Tf 1 0 0 1 54 597.5 Tm (never ask for your password in chat or email. A message that does is reported to) Tj ET
+BT /F1 10.5 Tf 1 0 0 1 54 583.5 Tm (security@northline.example and is not answered.) Tj ET
+BT /F1 10.5 Tf 1 0 0 1 54 563.5 Tm (Five failed passwords lock the account for 15 minutes. Reset it at) Tj ET
+BT /F1 10.5 Tf 1 0 0 1 54 549.5 Tm (https://help.northline.example/reset. That page is support article SUP-100. The service desk does) Tj ET
+BT /F1 10.5 Tf 1 0 0 1 54 535.5 Tm (not read your password back to you.) Tj ET
+BT /F2 12 Tf 1 0 0 1 54 510 Tm (What may be stored where) Tj ET
+0.93 g 54 482 504 20 re f 0 g
+BT /F2 9 Tf 1 0 0 1 58 489 Tm (Data) Tj ET
+BT /F2 9 Tf 1 0 0 1 199.12 489 Tm (Allowed location) Tj ET
+BT /F2 9 Tf 1 0 0 1 380.56 489 Tm (Not allowed) Tj ET
+0.45 w 54 502 m 558 502 l S
+0.45 w 54 482 m 558 482 l S
+0.45 w 54 502 m 54 482 l S
+0.45 w 195.12 502 m 195.12 482 l S
+0.45 w 376.56 502 m 376.56 482 l S
+0.45 w 558 502 m 558 482 l S
+BT /F1 9 Tf 1 0 0 1 58 469 Tm (Customer robot logs) Tj ET
+BT /F1 9 Tf 1 0 0 1 199.12 469 Tm (Northline cloud tenant) Tj ET
+BT /F1 9 Tf 1 0 0 1 380.56 469 Tm (Personal laptop, personal Drive, Slack) Tj ET
+BT /F1 9 Tf 1 0 0 1 380.56 457 Tm (DM to yourself) Tj ET
+0.45 w 54 482 m 558 482 l S
+0.45 w 54 450 m 558 450 l S
+0.45 w 54 482 m 54 450 l S
+0.45 w 195.12 482 m 195.12 450 l S
+0.45 w 376.56 482 m 376.56 450 l S
+0.45 w 558 482 m 558 450 l S
+BT /F1 9 Tf 1 0 0 1 58 437 Tm (Draft contracts) Tj ET
+BT /F1 9 Tf 1 0 0 1 199.12 437 Tm (Finance share inside suite 1200) Tj ET
+BT /F1 9 Tf 1 0 0 1 380.56 437 Tm (AUS-3F-CLR printouts left on the) Tj ET
+BT /F1 9 Tf 1 0 0 1 380.56 425 Tm (printer) Tj ET
+0.45 w 54 450 m 558 450 l S
+0.45 w 54 418 m 558 418 l S
+0.45 w 54 450 m 54 418 l S
+0.45 w 195.12 450 m 195.12 418 l S
+0.45 w 376.56 450 m 376.56 418 l S
+0.45 w 558 450 m 558 418 l S
+BT /F1 9 Tf 1 0 0 1 58 405 Tm (Screenshots of a customer) Tj ET
+BT /F1 9 Tf 1 0 0 1 58 393 Tm (aisle) Tj ET
+BT /F1 9 Tf 1 0 0 1 199.12 405 Tm (The ticket on the customer account) Tj ET
+BT /F1 9 Tf 1 0 0 1 380.56 405 Tm (A public slide or a social post) Tj ET
+0.45 w 54 418 m 558 418 l S
+0.45 w 54 386 m 558 386 l S
+0.45 w 54 418 m 54 386 l S
+0.45 w 195.12 418 m 195.12 386 l S
+0.45 w 376.56 418 m 376.56 386 l S
+0.45 w 558 418 m 558 386 l S
+BT /F1 9 Tf 1 0 0 1 58 373 Tm (Your own timesheet) Tj ET
+BT /F1 9 Tf 1 0 0 1 199.12 373 Tm (Hourglass) Tj ET
+BT /F1 9 Tf 1 0 0 1 380.56 373 Tm (A shared spreadsheet of the team's) Tj ET
+BT /F1 9 Tf 1 0 0 1 380.56 361 Tm (hours) Tj ET
+0.45 w 54 386 m 558 386 l S
+0.45 w 54 354 m 558 354 l S
+0.45 w 54 386 m 54 354 l S
+0.45 w 195.12 386 m 195.12 354 l S
+0.45 w 376.56 386 m 376.56 354 l S
+0.45 w 558 386 m 558 354 l S
+BT /F1 9 Tf 1 0 0 1 58 341 Tm (A coworker's pay) Tj ET
+BT /F1 9 Tf 1 0 0 1 199.12 341 Tm (Not on any company chat) Tj ET
+BT /F1 9 Tf 1 0 0 1 380.56 341 Tm (Any channel, including private group) Tj ET
+BT /F1 9 Tf 1 0 0 1 380.56 329 Tm (DMs) Tj ET
+0.45 w 54 354 m 558 354 l S
+0.45 w 54 322 m 558 322 l S
+0.45 w 54 354 m 54 322 l S
+0.45 w 195.12 354 m 195.12 322 l S
+0.45 w 376.56 354 m 376.56 322 l S
+0.45 w 558 354 m 558 322 l S
+BT /F2 12 Tf 1 0 0 1 54 296 Tm (Software and remote access) Tj ET
+BT /F1 10.5 Tf 1 0 0 1 54 277.5 Tm (Slack, Figma, and Notion are in the catalog and may be installed without a ticket. Anything else is) Tj ET
+BT /F1 10.5 Tf 1 0 0 1 54 263.5 Tm (a SUP-610 request with your manager's approval. Remote-access tools that are not in the catalog are) Tj ET
+BT /F1 10.5 Tf 1 0 0 1 54 249.5 Tm (refused. The catalog refreshes overnight, so a title added today appears tomorrow morning.) Tj ET
+BT /F1 10.5 Tf 1 0 0 1 54 229.5 Tm (Lock your screen when you leave your desk. A laptop left unlocked in a cafe or on a flight is) Tj ET
+BT /F1 10.5 Tf 1 0 0 1 54 215.5 Tm (reported to security@northline.example the same day, even if you returned and it was still there.) Tj ET
+BT /F1 10.5 Tf 1 0 0 1 54 201.5 Tm (The report is how we decide whether the disk encryption key should be rotated.) Tj ET
+BT /F2 12 Tf 1 0 0 1 54 176 Tm (Personal use and monitoring) Tj ET
+BT /F1 10.5 Tf 1 0 0 1 54 157.5 Tm (A short personal message on Slack is fine. Streaming video on the corporate network is not, and it) Tj ET
+BT /F1 10.5 Tf 1 0 0 1 54 143.5 Tm (is noticeable on the Denver warehouse link. Northline does not read every message as a habit.) Tj ET
+BT /F1 10.5 Tf 1 0 0 1 54 129.5 Tm (Security and People may look at messages when there is a reported conduct issue or a security) Tj ET
+BT /F1 10.5 Tf 1 0 0 1 54 115.5 Tm (incident, and the look is limited to what the report names.) Tj ET
+BT /F1 10.5 Tf 1 0 0 1 54 95.5 Tm (Contractors lose access on the contract end date. If you share a channel with a contractor, you do) Tj ET
+BT /F1 10.5 Tf 1 0 0 1 54 81.5 Tm (not need to remove them yourself. The identity system does it. Do not create a shared login to keep) Tj ET
+BT /F1 8 Tf 1 0 0 1 54 32 Tm (Northline Robotics  |  Acceptable Use of Northline Systems  |  1) Tj ET
+0.6 w 54 46 m 558 46 l S
+endstream
+endobj
+4 0 obj
+<< /Type /Page /Parent 7 0 R /MediaBox [0 0 612 792] /Contents 3 0 R /Resources << /Font << /F1 1 0 R /F2 2 0 R >> >> >>
+endobj
+5 0 obj
+<< /Length 1775 >>
+stream
+BT /F1 10.5 Tf 1 0 0 1 54 725.5 Tm (a contractor working past that date.) Tj ET
+BT /F2 12 Tf 1 0 0 1 54 700 Tm (Document control) Tj ET
+0.93 g 54 672 504 20 re f 0 g
+BT /F2 9 Tf 1 0 0 1 58 679 Tm (Field) Tj ET
+BT /F2 9 Tf 1 0 0 1 219.28 679 Tm (Value) Tj ET
+0.45 w 54 692 m 558 692 l S
+0.45 w 54 672 m 558 672 l S
+0.45 w 54 692 m 54 672 l S
+0.45 w 215.28 692 m 215.28 672 l S
+0.45 w 558 692 m 558 672 l S
+BT /F1 9 Tf 1 0 0 1 58 659 Tm (Document ID) Tj ET
+BT /F1 9 Tf 1 0 0 1 219.28 659 Tm (NL-AUP-2026) Tj ET
+0.45 w 54 672 m 558 672 l S
+0.45 w 54 652 m 558 652 l S
+0.45 w 54 672 m 54 652 l S
+0.45 w 215.28 672 m 215.28 652 l S
+0.45 w 558 672 m 558 652 l S
+BT /F1 9 Tf 1 0 0 1 58 639 Tm (Owner) Tj ET
+BT /F1 9 Tf 1 0 0 1 219.28 639 Tm (Security) Tj ET
+0.45 w 54 652 m 558 652 l S
+0.45 w 54 632 m 558 632 l S
+0.45 w 54 652 m 54 632 l S
+0.45 w 215.28 652 m 215.28 632 l S
+0.45 w 558 652 m 558 632 l S
+BT /F1 9 Tf 1 0 0 1 58 619 Tm (Classification) Tj ET
+BT /F1 9 Tf 1 0 0 1 219.28 619 Tm (Company-wide) Tj ET
+0.45 w 54 632 m 558 632 l S
+0.45 w 54 612 m 558 612 l S
+0.45 w 54 632 m 54 612 l S
+0.45 w 215.28 632 m 215.28 612 l S
+0.45 w 558 632 m 558 612 l S
+BT /F1 9 Tf 1 0 0 1 58 599 Tm (Updated) Tj ET
+BT /F1 9 Tf 1 0 0 1 219.28 599 Tm (2026-10-01) Tj ET
+0.45 w 54 612 m 558 612 l S
+0.45 w 54 592 m 558 592 l S
+0.45 w 54 612 m 54 592 l S
+0.45 w 215.28 612 m 215.28 592 l S
+0.45 w 558 612 m 558 592 l S
+BT /F1 9 Tf 1 0 0 1 58 579 Tm (Next review) Tj ET
+BT /F1 9 Tf 1 0 0 1 219.28 579 Tm (2027-10-01) Tj ET
+0.45 w 54 592 m 558 592 l S
+0.45 w 54 572 m 558 572 l S
+0.45 w 54 592 m 54 572 l S
+0.45 w 215.28 592 m 215.28 572 l S
+0.45 w 558 592 m 558 572 l S
+BT /F1 8 Tf 1 0 0 1 54 32 Tm (Northline Robotics  |  Acceptable Use of Northline Systems  |  2) Tj ET
+0.6 w 54 46 m 558 46 l S
+endstream
+endobj
+6 0 obj
+<< /Type /Page /Parent 7 0 R /MediaBox [0 0 612 792] /Contents 5 0 R /Resources << /Font << /F1 1 0 R /F2 2 0 R >> >> >>
+endobj
+7 0 obj
+<< /Type /Pages /Count 2 /Kids [4 0 R 6 0 R] >>
+endobj
+8 0 obj
+<< /Type /Catalog /Pages 7 0 R >>
+endobj
+xref
+0 9
+0000000000 65535 f 
+0000000009 00000 n 
+0000000079 00000 n 
+0000000154 00000 n 
+0000005988 00000 n 
+0000006124 00000 n 
+0000007951 00000 n 
+0000008087 00000 n 
+0000008150 00000 n 
+trailer << /Size 9 /Root 8 0 R >>
+startxref
+8199
+%%EOF

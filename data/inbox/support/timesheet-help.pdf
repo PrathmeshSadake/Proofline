@@ -1,0 +1,196 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+2 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>
+endobj
+3 0 obj
+<< /Length 5837 >>
+stream
+BT /F2 16 Tf 1 0 0 1 54 716 Tm (Timesheet Help SUP-910) Tj ET
+BT /F1 10.5 Tf 1 0 0 1 54 697.5 Tm (Ticket type SUP-910. Timesheets are entered in Hourglass and are due Friday at 5:00 pm) Tj ET
+BT /F1 10.5 Tf 1 0 0 1 54 683.5 Tm (America/Chicago. A missing Friday timesheet is flagged Monday morning. Hourglass does not show other) Tj ET
+BT /F1 10.5 Tf 1 0 0 1 54 669.5 Tm (people's hours. This article is a basic support document. Every employee, HR, and admin may read it.) Tj ET
+BT /F1 10.5 Tf 1 0 0 1 54 655.5 Tm (It does not contain salaries, home addresses, HR cases, board decisions, or the finance vault code.) Tj ET
+BT /F2 12 Tf 1 0 0 1 54 630 Tm (When to open this ticket) Tj ET
+BT /F1 10.5 Tf 1 0 0 1 54 611.5 Tm (Timesheets are entered in Hourglass and are due Friday at 5:00 pm America/Chicago. A missing Friday) Tj ET
+BT /F1 10.5 Tf 1 0 0 1 54 597.5 Tm (timesheet is flagged Monday morning. Hourglass does not show other people's hours.) Tj ET
+BT /F1 10.5 Tf 1 0 0 1 54 577.5 Tm (Your remaining PTO balance is not in this article. A balance is on the personnel file, which) Tj ET
+BT /F1 10.5 Tf 1 0 0 1 54 563.5 Tm (employees cannot retrieve through the assistant.) Tj ET
+BT /F2 12 Tf 1 0 0 1 54 538 Tm (Steps) Tj ET
+BT /F1 10.5 Tf 1 0 0 1 54 519.5 Tm (- Open Hourglass and choose Time. Enter each day you worked. A company holiday is already filled and) Tj ET
+BT /F1 10.5 Tf 1 0 0 1 54 505.5 Tm (does not come out of the 18 PTO days.) Tj ET
+BT /F1 10.5 Tf 1 0 0 1 54 485.5 Tm (- PTO is entered on the day you are out, and only after the request was approved. An unapproved day) Tj ET
+BT /F1 10.5 Tf 1 0 0 1 54 471.5 Tm (is not entered as PTO. Enter it as worked only if you worked.) Tj ET
+BT /F1 10.5 Tf 1 0 0 1 54 451.5 Tm (- Submit on Friday by 5:00 pm America/Chicago. London staff submit by that same absolute time, which) Tj ET
+BT /F1 10.5 Tf 1 0 0 1 54 437.5 Tm (is late evening in the UK. Denver submits on the same clock.) Tj ET
+BT /F1 10.5 Tf 1 0 0 1 54 417.5 Tm (- Your manager approves or returns the sheet. A return comes with a note. Fix the note and submit) Tj ET
+BT /F1 10.5 Tf 1 0 0 1 54 403.5 Tm (again. Do not open a second week to correct the first.) Tj ET
+BT /F1 10.5 Tf 1 0 0 1 54 383.5 Tm (- If your own sheet is missing on Monday, open SUP-910. Include the week ending date. The desk can) Tj ET
+BT /F1 10.5 Tf 1 0 0 1 54 369.5 Tm (see your sheet. They cannot see a coworker's sheet from your ticket, and they will not read one out) Tj ET
+BT /F1 10.5 Tf 1 0 0 1 54 355.5 Tm (to you.) Tj ET
+BT /F1 10.5 Tf 1 0 0 1 54 335.5 Tm (- On-call hours for rover firmware, such as an even-week rotation, are a separate row labeled) Tj ET
+BT /F1 10.5 Tf 1 0 0 1 54 321.5 Tm (On-call. Do not fold them into the regular day or they are paid wrong.) Tj ET
+BT /F1 10.5 Tf 1 0 0 1 54 301.5 Tm (- A holiday swap day, approved because you worked a closure, is the row Holiday Swap. It is not PTO.) Tj ET
+BT /F1 10.5 Tf 1 0 0 1 54 281.5 Tm (- Contractors submit in their own system, not in Hourglass. If a contractor asks you to fill) Tj ET
+BT /F1 10.5 Tf 1 0 0 1 54 267.5 Tm (Hourglass for them, refuse and tell Procurement.) Tj ET
+BT /F2 12 Tf 1 0 0 1 54 242 Tm (If it still fails) Tj ET
+0.93 g 54 214 504 20 re f 0 g
+BT /F2 9 Tf 1 0 0 1 58 221 Tm (What you see) Tj ET
+BT /F2 9 Tf 1 0 0 1 199.12 221 Tm (Likely cause) Tj ET
+BT /F2 9 Tf 1 0 0 1 380.56 221 Tm (What to do next) Tj ET
+0.45 w 54 234 m 558 234 l S
+0.45 w 54 214 m 558 214 l S
+0.45 w 54 234 m 54 214 l S
+0.45 w 195.12 234 m 195.12 214 l S
+0.45 w 376.56 234 m 376.56 214 l S
+0.45 w 558 234 m 558 214 l S
+BT /F1 9 Tf 1 0 0 1 58 201 Tm (Submit button missing on) Tj ET
+BT /F1 9 Tf 1 0 0 1 58 189 Tm (Friday) Tj ET
+BT /F1 9 Tf 1 0 0 1 199.12 201 Tm (Week already submitted) Tj ET
+BT /F1 9 Tf 1 0 0 1 380.56 201 Tm (Wait for approval or a return) Tj ET
+0.45 w 54 214 m 558 214 l S
+0.45 w 54 182 m 558 182 l S
+0.45 w 54 214 m 54 182 l S
+0.45 w 195.12 214 m 195.12 182 l S
+0.45 w 376.56 214 m 376.56 182 l S
+0.45 w 558 214 m 558 182 l S
+BT /F1 9 Tf 1 0 0 1 58 169 Tm (Holiday deducted from PTO) Tj ET
+BT /F1 9 Tf 1 0 0 1 199.12 169 Tm (You also entered PTO that day) Tj ET
+BT /F1 9 Tf 1 0 0 1 380.56 169 Tm (Remove the PTO row and resubmit) Tj ET
+0.45 w 54 182 m 558 182 l S
+0.45 w 54 162 m 558 162 l S
+0.45 w 54 182 m 54 162 l S
+0.45 w 195.12 182 m 195.12 162 l S
+0.45 w 376.56 182 m 376.56 162 l S
+0.45 w 558 182 m 558 162 l S
+BT /F1 9 Tf 1 0 0 1 58 149 Tm (Cannot see a teammate's hours) Tj ET
+BT /F1 9 Tf 1 0 0 1 199.12 149 Tm (By design) Tj ET
+BT /F1 9 Tf 1 0 0 1 380.56 149 Tm (You are not meant to. This is not a) Tj ET
+BT /F1 9 Tf 1 0 0 1 380.56 137 Tm (ticket.) Tj ET
+0.45 w 54 162 m 558 162 l S
+0.45 w 54 130 m 558 130 l S
+0.45 w 54 162 m 54 130 l S
+0.45 w 195.12 162 m 195.12 130 l S
+0.45 w 376.56 162 m 376.56 130 l S
+0.45 w 558 162 m 558 130 l S
+BT /F1 9 Tf 1 0 0 1 58 117 Tm (On-call week looks unpaid) Tj ET
+BT /F1 9 Tf 1 0 0 1 199.12 117 Tm (Hours were typed into the regular row) Tj ET
+BT /F1 9 Tf 1 0 0 1 380.56 117 Tm (Move them to On-call and resubmit) Tj ET
+0.45 w 54 130 m 558 130 l S
+0.45 w 54 110 m 558 110 l S
+0.45 w 54 130 m 54 110 l S
+0.45 w 195.12 130 m 195.12 110 l S
+0.45 w 376.56 130 m 376.56 110 l S
+0.45 w 558 130 m 558 110 l S
+BT /F1 9 Tf 1 0 0 1 58 97 Tm (Monday flag and you did) Tj ET
+BT /F1 9 Tf 1 0 0 1 58 85 Tm (submit) Tj ET
+BT /F1 9 Tf 1 0 0 1 199.12 97 Tm (Manager has not approved) Tj ET
+BT /F1 9 Tf 1 0 0 1 380.56 97 Tm (Ping your manager, not the desk,) Tj ET
+BT /F1 9 Tf 1 0 0 1 380.56 85 Tm (unless it has been three days) Tj ET
+0.45 w 54 110 m 558 110 l S
+0.45 w 54 78 m 558 78 l S
+0.45 w 54 110 m 54 78 l S
+0.45 w 195.12 110 m 195.12 78 l S
+0.45 w 376.56 110 m 376.56 78 l S
+0.45 w 558 110 m 558 78 l S
+BT /F1 8 Tf 1 0 0 1 54 32 Tm (Northline Robotics  |  Timesheet Help SUP-910  |  1) Tj ET
+0.6 w 54 46 m 558 46 l S
+endstream
+endobj
+4 0 obj
+<< /Type /Page /Parent 7 0 R /MediaBox [0 0 612 792] /Contents 3 0 R /Resources << /Font << /F1 1 0 R /F2 2 0 R >> >> >>
+endobj
+5 0 obj
+<< /Length 2940 >>
+stream
+BT /F1 9 Tf 1 0 0 1 58 723 Tm (Wrong week open) Tj ET
+BT /F1 9 Tf 1 0 0 1 199.12 723 Tm (Time zone) Tj ET
+BT /F1 9 Tf 1 0 0 1 380.56 723 Tm (The week ends Friday America/Chicago) Tj ET
+0.45 w 54 736 m 558 736 l S
+0.45 w 54 716 m 558 716 l S
+0.45 w 54 736 m 54 716 l S
+0.45 w 195.12 736 m 195.12 716 l S
+0.45 w 376.56 736 m 376.56 716 l S
+0.45 w 558 736 m 558 716 l S
+BT /F2 12 Tf 1 0 0 1 54 690 Tm (Hours and escalation) Tj ET
+BT /F1 10.5 Tf 1 0 0 1 54 671.5 Tm (The service desk watches these tickets on weekdays from 8:00 to 6:00 America/Chicago. A ticket) Tj ET
+BT /F1 10.5 Tf 1 0 0 1 54 657.5 Tm (opened after 6:00 is first in the queue the next morning unless the subject line starts with) Tj ET
+BT /F1 10.5 Tf 1 0 0 1 54 643.5 Tm (DOWN-ROBOT, which pages customer success instead. Do not mark a password reset or a printer jam as) Tj ET
+BT /F1 10.5 Tf 1 0 0 1 54 629.5 Tm (DOWN-ROBOT.) Tj ET
+BT /F1 10.5 Tf 1 0 0 1 54 609.5 Tm (Status of Northline systems, including email, is published at https://status.northline.example.) Tj ET
+BT /F1 10.5 Tf 1 0 0 1 54 595.5 Tm (Check that page before you open a duplicate ticket during an outage. A provider outage is not made) Tj ET
+BT /F1 10.5 Tf 1 0 0 1 54 581.5 Tm (faster by a second ticket.) Tj ET
+BT /F2 12 Tf 1 0 0 1 54 556 Tm (Document control) Tj ET
+0.93 g 54 528 504 20 re f 0 g
+BT /F2 9 Tf 1 0 0 1 58 535 Tm (Field) Tj ET
+BT /F2 9 Tf 1 0 0 1 219.28 535 Tm (Value) Tj ET
+0.45 w 54 548 m 558 548 l S
+0.45 w 54 528 m 558 528 l S
+0.45 w 54 548 m 54 528 l S
+0.45 w 215.28 548 m 215.28 528 l S
+0.45 w 558 548 m 558 528 l S
+BT /F1 9 Tf 1 0 0 1 58 515 Tm (Document ID) Tj ET
+BT /F1 9 Tf 1 0 0 1 219.28 515 Tm (SUP-910) Tj ET
+0.45 w 54 528 m 558 528 l S
+0.45 w 54 508 m 558 508 l S
+0.45 w 54 528 m 54 508 l S
+0.45 w 215.28 528 m 215.28 508 l S
+0.45 w 558 528 m 558 508 l S
+BT /F1 9 Tf 1 0 0 1 58 495 Tm (Owner) Tj ET
+BT /F1 9 Tf 1 0 0 1 219.28 495 Tm (Service desk) Tj ET
+0.45 w 54 508 m 558 508 l S
+0.45 w 54 488 m 558 488 l S
+0.45 w 54 508 m 54 488 l S
+0.45 w 215.28 508 m 215.28 488 l S
+0.45 w 558 508 m 558 488 l S
+BT /F1 9 Tf 1 0 0 1 58 475 Tm (Classification) Tj ET
+BT /F1 9 Tf 1 0 0 1 219.28 475 Tm (Company-wide, support) Tj ET
+0.45 w 54 488 m 558 488 l S
+0.45 w 54 468 m 558 468 l S
+0.45 w 54 488 m 54 468 l S
+0.45 w 215.28 488 m 215.28 468 l S
+0.45 w 558 488 m 558 468 l S
+BT /F1 9 Tf 1 0 0 1 58 455 Tm (Updated) Tj ET
+BT /F1 9 Tf 1 0 0 1 219.28 455 Tm (2026-10-01) Tj ET
+0.45 w 54 468 m 558 468 l S
+0.45 w 54 448 m 558 448 l S
+0.45 w 54 468 m 54 448 l S
+0.45 w 215.28 468 m 215.28 448 l S
+0.45 w 558 468 m 558 448 l S
+BT /F1 9 Tf 1 0 0 1 58 435 Tm (Next review) Tj ET
+BT /F1 9 Tf 1 0 0 1 219.28 435 Tm (2027-10-01) Tj ET
+0.45 w 54 448 m 558 448 l S
+0.45 w 54 428 m 558 428 l S
+0.45 w 54 448 m 54 428 l S
+0.45 w 215.28 448 m 215.28 428 l S
+0.45 w 558 448 m 558 428 l S
+BT /F1 8 Tf 1 0 0 1 54 32 Tm (Northline Robotics  |  Timesheet Help SUP-910  |  2) Tj ET
+0.6 w 54 46 m 558 46 l S
+endstream
+endobj
+6 0 obj
+<< /Type /Page /Parent 7 0 R /MediaBox [0 0 612 792] /Contents 5 0 R /Resources << /Font << /F1 1 0 R /F2 2 0 R >> >> >>
+endobj
+7 0 obj
+<< /Type /Pages /Count 2 /Kids [4 0 R 6 0 R] >>
+endobj
+8 0 obj
+<< /Type /Catalog /Pages 7 0 R >>
+endobj
+xref
+0 9
+0000000000 65535 f 
+0000000009 00000 n 
+0000000079 00000 n 
+0000000154 00000 n 
+0000006043 00000 n 
+0000006179 00000 n 
+0000009171 00000 n 
+0000009307 00000 n 
+0000009370 00000 n 
+trailer << /Size 9 /Root 8 0 R >>
+startxref
+9419
+%%EOF
