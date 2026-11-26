@@ -1,12 +1,11 @@
 import { QdrantClient } from "@qdrant/js-client-rest";
 import { config } from "../config";
-import { hasCode, rankBm25 } from "../ingest/bm25";
+import { rankBm25 } from "../ingest/bm25";
 import { embedTexts } from "../ingest/embed";
 
 const qdrant = new QdrantClient({ url: config.qdrantUrl, checkCompatibility: false });
 const COLLECTION = "kb_chunks";
 const CANDIDATES = 40;
-const RRF_K = 60;
 
 export type Hit = {
   chunkId: string;
@@ -18,8 +17,6 @@ export type Hit = {
   sourceUri: string;
   score: number;
 };
-
-type ScoredList = { hits: Hit[]; weight: number };
 
 function filterFor(role: string) {
   return {
@@ -103,21 +100,22 @@ async function keywordSearch(text: string, role: string): Promise<Hit[]> {
     .map(({ item, score }) => ({ ...item, score }));
 }
 
-// Reciprocal rank fusion. Rank is 1-based. A higher weight pulls that list up.
-function fuse(lists: ScoredList[]): Hit[] {
-  const byId = new Map<string, { hit: Hit; score: number }>();
-  for (const list of lists) {
-    list.hits.forEach((hit, index) => {
-      const added = list.weight / (RRF_K + index + 1);
-      const existing = byId.get(hit.chunkId);
-      if (!existing) byId.set(hit.chunkId, { hit, score: added });
-      else existing.score += added;
-    });
+// Keep both keyword and semantic hits. The reranker, not a hand-written score, orders them.
+function mergeCandidates(lists: Hit[][]): Hit[] {
+  const seen = new Set<string>();
+  const merged: Hit[] = [];
+  const capped = lists.map((list) => list.slice(0, 20));
+  const longest = Math.max(0, ...capped.map((list) => list.length));
+  for (let index = 0; index < longest; index += 1) {
+    for (const list of capped) {
+      const hit = list[index];
+      if (!hit || seen.has(hit.chunkId)) continue;
+      seen.add(hit.chunkId);
+      merged.push(hit);
+      if (merged.length >= CANDIDATES) return merged;
+    }
   }
-  return [...byId.values()]
-    .sort((a, b) => b.score - a.score)
-    .slice(0, CANDIDATES)
-    .map(({ hit, score }) => ({ ...hit, score }));
+  return merged;
 }
 
 async function safe(label: string, run: () => Promise<Hit[]>): Promise<Hit[]> {
@@ -138,26 +136,12 @@ export async function searchHybrid(
   role: string,
 ): Promise<Hit[]> {
   const primary = refined || question;
-  const keywordWeight = hasCode(question) || hasCode(primary) ? 1.5 : 1;
   const denseTexts = [primary, ...paraphrases];
   const vectors = await embedTexts(denseTexts);
   const lists = await Promise.all([
-    ...vectors.map((vector, index) =>
-      safe("dense search failed", () => denseSearch(vector, role)).then((hits) => ({
-        hits,
-        weight: index === 0 ? 1 : 0.5,
-      })),
-    ),
-    safe("bm25 search failed", () => keywordSearch(primary, role)).then((hits) => ({
-      hits,
-      weight: keywordWeight,
-    })),
-    ...paraphrases.map((line) =>
-      safe("bm25 paraphrase failed", () => keywordSearch(line, role)).then((hits) => ({
-        hits,
-        weight: 0.5,
-      })),
-    ),
+    ...vectors.map((vector) => safe("dense search failed", () => denseSearch(vector, role))),
+    safe("bm25 search failed", () => keywordSearch(primary, role)),
+    ...paraphrases.map((line) => safe("bm25 paraphrase failed", () => keywordSearch(line, role))),
   ]);
-  return fuse(lists);
+  return mergeCandidates(lists);
 }

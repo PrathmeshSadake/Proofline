@@ -1,7 +1,7 @@
 import { FormEvent, useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
 import { AuthLayout } from "./AuthLayout";
-import { authClient } from "./auth";
+import { authClient, homeForRole } from "./auth";
 import { PasswordField } from "./PasswordField";
 
 export function SignIn() {
@@ -13,7 +13,7 @@ export function SignIn() {
   const [pending, setPending] = useState(false);
 
   if (isPending) return <main><p className="empty">Checking your session…</p></main>;
-  if (session) return <Navigate to="/" replace />;
+  if (session) return <Navigate to={homeForRole(session.user.role)} replace />;
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
@@ -25,7 +25,7 @@ export function SignIn() {
       setError(result.error.message ?? "Could not sign in.");
       return;
     }
-    navigate("/");
+    navigate(homeForRole(result.data?.user.role));
   }
 
   return (

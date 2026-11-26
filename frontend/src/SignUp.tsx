@@ -1,7 +1,7 @@
 import { FormEvent, useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
 import { AuthLayout } from "./AuthLayout";
-import { authClient } from "./auth";
+import { authClient, homeForRole } from "./auth";
 import { PasswordField } from "./PasswordField";
 
 export function SignUp() {
@@ -14,7 +14,7 @@ export function SignUp() {
   const [pending, setPending] = useState(false);
 
   if (isPending) return <main><p className="empty">Checking your session…</p></main>;
-  if (session) return <Navigate to="/" replace />;
+  if (session) return <Navigate to={homeForRole(session.user.role)} replace />;
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
@@ -30,7 +30,7 @@ export function SignUp() {
       setError(result.error.message ?? "Could not create the account.");
       return;
     }
-    navigate("/");
+    navigate("/chat");
   }
 
   return (

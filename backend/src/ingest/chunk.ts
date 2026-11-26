@@ -93,12 +93,20 @@ export function chunkDocument(
     bucketTokens = 0;
   };
 
+  let carry = "";
   doc.blocks.forEach((block, index) => {
+    if (block.kind === "text" && rejectReason(block.text, "text") === "too_short") {
+      carry = carry ? `${carry}\n${block.text}` : block.text;
+      return;
+    }
     const reason = rejectReason(block.text, block.kind);
     if (reason) {
       dropped.push({ index, reason });
       return;
     }
+    const text = carry ? `${carry}\n${block.text}` : block.text;
+    carry = "";
+    block = { ...block, text };
     if (block.kind === "table") {
       flush();
       const heading = block.heading ?? doc.title;
@@ -122,6 +130,18 @@ export function chunkDocument(
     bucket.push(block);
     bucketTokens += tokens(block.text);
   });
+  if (carry) {
+    const last = bucket.at(-1);
+    if (last) last.text = `${last.text}\n${carry}`;
+    else {
+      bucket.push({
+        kind: "text",
+        text: carry,
+        page: null,
+        heading: doc.blocks.at(-1)?.heading ?? null,
+      });
+    }
+  }
   flush();
   return { children, parents, dropped };
 }

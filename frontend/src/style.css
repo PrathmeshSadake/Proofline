@@ -324,7 +324,9 @@ button.account-trigger {
   position: absolute;
   top: calc(100% + 0.65rem);
   right: 0;
-  width: 13.5rem;
+  width: max-content;
+  min-width: 12rem;
+  max-width: min(22rem, calc(100vw - 1.5rem));
   background: #f6f3ee;
   border: 1px solid #e7e5e4;
 }
@@ -333,14 +335,18 @@ button.account-trigger {
   padding: 0.75rem 0.85rem 0.65rem;
 }
 
-.account-id strong {
+.account-id strong,
+.account-id span {
   display: block;
+  overflow-wrap: anywhere;
+}
+
+.account-id strong {
   font-weight: 500;
   font-size: 0.95rem;
 }
 
 .account-id span {
-  display: block;
   margin-top: 0.15rem;
   color: #78716c;
   font-size: 0.8rem;

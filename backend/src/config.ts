@@ -10,6 +10,7 @@ export const config = {
   gatewayKey: process.env.GATEWAY_KEY ?? "",
   chatModel: process.env.CHAT_MODEL ?? "gpt-4.1-mini",
   embedModel: process.env.EMBED_MODEL ?? "text-embedding-3-small",
+  rerankModel: process.env.RERANK_MODEL ?? "Xenova/ms-marco-MiniLM-L-6-v2",
   authSecret:
     process.env.BETTER_AUTH_SECRET || process.env.JWT_SECRET || "change-me",
   authUrl: process.env.BETTER_AUTH_URL ?? "http://localhost",

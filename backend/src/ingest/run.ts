@@ -51,17 +51,21 @@ async function ingestDocument(job: Job): Promise<void> {
   const parsed = await parseFile(fullPath);
   const { children, parents, dropped } = chunkDocument(parsed, docId, version);
 
-  const loss =
-    parsed.blocks.length === 0 ? 1 : dropped.length / parsed.blocks.length;
+  const totalChars = parsed.blocks.reduce((sum, block) => sum + block.text.length, 0);
+  const droppedChars = dropped.reduce(
+    (sum, item) => sum + (parsed.blocks[item.index]?.text.length ?? 0),
+    0,
+  );
+  const loss = totalChars === 0 ? 1 : droppedChars / totalChars;
   if (loss > 0.3) {
     await db.query(
       `update documents set status = 'needs_review', updated_at = now() where doc_id = $1`,
       [docId],
     );
     console.log(
-      `${job.sourceUri} needs review. Dropped ${dropped.length} blocks.`,
+      `${job.sourceUri} needs review. Dropped ${droppedChars} of ${totalChars} characters.`,
     );
-    return; // do not index a file that lost more than 30 percent of its blocks.
+    return; // do not index a file that lost more than 30 percent of its text.
   }
 
   await retireDoc(docId); // previous points for this doc_id are no longer is_latest.

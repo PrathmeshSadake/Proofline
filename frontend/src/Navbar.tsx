@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { NavLink } from "react-router-dom";
-import { authClient } from "./auth";
+import { authClient, homeForRole } from "./auth";
 
 export function Navbar() {
   const { data: session } = authClient.useSession();
@@ -29,9 +29,9 @@ export function Navbar() {
   return (
     <header className="topbar">
       <div className="topbar-inner">
-        <NavLink to="/" className="brand">Proofline</NavLink>
+        <NavLink to={homeForRole(role)} className="brand">Proofline</NavLink>
         <nav>
-          <NavLink to="/" end>Inbox</NavLink>
+          {role === "admin" ? <NavLink to="/" end>Inbox</NavLink> : null}
           <NavLink to="/chat">Ask</NavLink>
           <div className="account" ref={accountRef}>
             <button

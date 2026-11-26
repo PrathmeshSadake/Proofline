@@ -24,7 +24,10 @@ export function App() {
   const [documents, setDocuments] = useState<DocumentRow[]>([]);
   const [error, setError] = useState("");
 
+  const isAdmin = session?.user.role === "admin";
+
   useEffect(() => {
+    if (!isAdmin) return;
     let stopped = false;
 
     async function load() {
@@ -54,10 +57,11 @@ export function App() {
       stopped = true;
       clearInterval(timer);
     };
-  }, [session]);
+  }, [isAdmin]);
 
   if (isPending) return <main><p className="empty">Checking your session…</p></main>;
   if (!session) return <Navigate to="/sign-in" replace />;
+  if (!isAdmin) return <Navigate to="/chat" replace />;
 
   return (
     <>
@@ -66,7 +70,7 @@ export function App() {
       <header>
         <h1>Document inbox</h1>
         <p className="lede">
-          This list is only the folders your role can ask about.
+          Every file the inbox has picked up, and whether it was indexed.
         </p>
       </header>
 

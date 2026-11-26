@@ -19,3 +19,7 @@ export const authClient = createAuthClient({
 
 export const ROLES = ["employee", "hr", "admin"] as const;
 export type Role = (typeof ROLES)[number];
+
+export function homeForRole(role: string | null | undefined): string {
+  return role === "admin" ? "/" : "/chat";
+}

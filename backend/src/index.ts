@@ -49,13 +49,16 @@ app.get("/api/documents", async (req, res) => {
       res.status(401).json({ error: "sign in required" });
       return;
     }
+    if (role !== "admin") {
+      res.status(403).json({ error: "admin only" });
+      return;
+    }
 
     const { rows } = await db.query(
       `select doc_id, filename, status, sensitivity, acl_roles, size_bytes, updated_at
        from documents
-       where status <> 'deleted' and $1 = any(acl_roles)
+       where status <> 'deleted'
        order by filename`,
-      [role],
     );
     res.json(rows);
   } catch (error) {
