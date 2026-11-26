@@ -42,6 +42,7 @@ services:
     restart: unless-stopped
     environment: &app-env
       PORT: "4000"
+      NODE_OPTIONS: --max-http-header-size=131072
       DATABASE_URL: postgresql://postgres:${APP_POSTGRES_PASSWORD:-change-me}@app-postgres:5432/${APP_POSTGRES_DB:-app}
       REDIS_URL: redis://app-redis:6379/0
       QDRANT_URL: http://qdrant:6333
@@ -54,6 +55,10 @@ services:
       LANGFUSE_SECRET_KEY: ${LANGFUSE_SECRET_KEY:-sk-lf-local}
       LANGFUSE_HOST: ${LANGFUSE_HOST:-http://langfuse-web:3000}
       JWT_SECRET: ${JWT_SECRET:-change-me}
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:-change-me}
+      BETTER_AUTH_URL: ${BETTER_AUTH_URL:-http://localhost}
+      ALLOW_SIGNUP: ${ALLOW_SIGNUP:-true}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
       ADMIN_EMAIL: ${ADMIN_EMAIL:-you@example.com}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-change-me}
     ports:

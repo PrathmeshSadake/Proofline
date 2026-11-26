@@ -1,4 +1,6 @@
 import { useEffect, useState } from "react";
+import { Navigate } from "react-router-dom";
+import { authClient } from "./auth";
 
 type Health = {
   ok: boolean;
@@ -16,9 +18,11 @@ type DocumentRow = {
 };
 
 export function App() {
+  const { data: session, isPending } = authClient.useSession();
   const [health, setHealth] = useState<Health | null>(null);
   const [documents, setDocuments] = useState<DocumentRow[]>([]);
   const [error, setError] = useState("");
+  const role = session?.user.role ?? "";
 
   useEffect(() => {
     let stopped = false;
@@ -26,8 +30,8 @@ export function App() {
     async function load() {
       try {
         const [healthResponse, documentsResponse] = await Promise.all([
-          fetch("/api/health"),
-          fetch("/api/documents"),
+          fetch("/api/health", { credentials: "include" }),
+          fetch("/api/documents", { credentials: "include" }),
         ]);
         if (!healthResponse.ok || !documentsResponse.ok) {
           throw new Error("API returned an error");
@@ -50,7 +54,10 @@ export function App() {
       stopped = true;
       clearInterval(timer);
     };
-  }, []);
+  }, [session]);
+
+  if (isPending) return <main><p className="empty">Checking your session…</p></main>;
+  if (!session) return <Navigate to="/sign-in" replace />;
 
   return (
     <main>
@@ -58,8 +65,17 @@ export function App() {
         <p className="kicker">Proofline</p>
         <h1>Document inbox</h1>
         <p className="lede">
-          Drop a file into a folder under <code>data/inbox</code>. The folder decides who can ask about it.
+          Signed in as {session.user.email}. Your role is <strong>{role}</strong>, so this list is only the folders that role can ask about.
         </p>
+        <button
+          type="button"
+          className="text"
+          onClick={() => {
+            void authClient.signOut();
+          }}
+        >
+          Sign out
+        </button>
       </header>
 
       {error ? <p className="error">{error}</p> : null}

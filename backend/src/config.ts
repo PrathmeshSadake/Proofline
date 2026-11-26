@@ -8,4 +8,10 @@ export const config = {
   gatewayKey: process.env.GATEWAY_KEY ?? "",
   chatModel: process.env.CHAT_MODEL ?? "gpt-4.1-mini",
   embedModel: process.env.EMBED_MODEL ?? "text-embedding-3-small",
+  authSecret: process.env.BETTER_AUTH_SECRET || process.env.JWT_SECRET || "change-me",
+  authUrl: process.env.BETTER_AUTH_URL ?? "http://localhost",
+  cookieSecure: process.env.COOKIE_SECURE === "true",
+  allowSignup: process.env.ALLOW_SIGNUP !== "false",
+  adminEmail: process.env.ADMIN_EMAIL ?? "",
+  adminPassword: process.env.ADMIN_PASSWORD ?? "",
 };

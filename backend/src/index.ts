@@ -1,9 +1,16 @@
+import { getMigrations } from "better-auth/db/migration";
+import { fromNodeHeaders, toNodeHandler } from "better-auth/node";
 import express from "express";
+import { isRole } from "./access";
+import { auth } from "./auth";
 import { config } from "./config";
 import { db, waitForPostgres } from "./db";
 import { redis, waitForRedis } from "./redis";
 
 const app = express();
+
+// Better Auth reads the raw body. Keep this ahead of any JSON parser.
+app.all("/api/auth/*", toNodeHandler(auth));
 
 app.get("/api/health", async (_req, res) => {
   const checks = { postgres: false, redis: false, qdrant: false };
@@ -31,13 +38,21 @@ app.get("/api/health", async (_req, res) => {
   res.json({ ok: checks.postgres && checks.redis && checks.qdrant, checks });
 });
 
-app.get("/api/documents", async (_req, res) => {
+app.get("/api/documents", async (req, res) => {
   try {
+    const session = await auth.api.getSession({ headers: fromNodeHeaders(req.headers) });
+    const role = session?.user.role;
+    if (!session || typeof role !== "string" || !isRole(role)) {
+      res.status(401).json({ error: "sign in required" });
+      return;
+    }
+
     const { rows } = await db.query(
       `select doc_id, filename, status, sensitivity, acl_roles, size_bytes, updated_at
        from documents
-       where status <> 'deleted'
+       where status <> 'deleted' and $1 = any(acl_roles)
        order by filename`,
+      [role],
     );
     res.json(rows);
   } catch (error) {
@@ -46,9 +61,31 @@ app.get("/api/documents", async (_req, res) => {
   }
 });
 
+async function ensureAuthSchema(): Promise<void> {
+  const { runMigrations } = await getMigrations(auth.options);
+  await runMigrations();
+}
+
+async function ensureAdmin(): Promise<void> {
+  if (!config.adminEmail || !config.adminPassword) return;
+  const existing = await db.query(`select id from "user" where email = $1`, [config.adminEmail]);
+  if (existing.rowCount) return;
+  await auth.api.signUpEmail({
+    body: {
+      email: config.adminEmail,
+      password: config.adminPassword,
+      name: "Admin",
+    },
+  });
+  await db.query(`update "user" set role = 'admin' where email = $1`, [config.adminEmail]);
+  console.log(`created admin ${config.adminEmail}`);
+}
+
 async function main(): Promise<void> {
   await waitForPostgres();
   await waitForRedis();
+  await ensureAuthSchema();
+  await ensureAdmin();
   app.listen(config.port, "0.0.0.0", () => {
     console.log(`api listening on ${config.port}`);
   });

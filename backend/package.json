@@ -7,6 +7,7 @@
     "worker": "node dist/worker.js"
   },
   "dependencies": {
+    "better-auth": "^1.7.28",
     "express": "^4.21.2",
     "ioredis": "^5.6.1",
     "pg": "^8.16.0"
