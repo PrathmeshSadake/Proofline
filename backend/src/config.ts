@@ -1,6 +1,8 @@
 export const config = {
   port: Number(process.env.PORT ?? 4000),
-  databaseUrl: process.env.DATABASE_URL ?? "postgresql://postgres:change-me@127.0.0.1:5434/app",
+  databaseUrl:
+    process.env.DATABASE_URL ??
+    "postgresql://postgres:Prathmesh@127.0.0.1:5434/app",
   redisUrl: process.env.REDIS_URL ?? "redis://127.0.0.1:6380/0",
   qdrantUrl: process.env.QDRANT_URL ?? "http://127.0.0.1:6333",
   inboxDir: process.env.INBOX_DIR ?? "data/inbox",
@@ -8,7 +10,8 @@ export const config = {
   gatewayKey: process.env.GATEWAY_KEY ?? "",
   chatModel: process.env.CHAT_MODEL ?? "gpt-4.1-mini",
   embedModel: process.env.EMBED_MODEL ?? "text-embedding-3-small",
-  authSecret: process.env.BETTER_AUTH_SECRET || process.env.JWT_SECRET || "change-me",
+  authSecret:
+    process.env.BETTER_AUTH_SECRET || process.env.JWT_SECRET || "change-me",
   authUrl: process.env.BETTER_AUTH_URL ?? "http://localhost",
   cookieSecure: process.env.COOKIE_SECURE === "true",
   allowSignup: process.env.ALLOW_SIGNUP !== "false",

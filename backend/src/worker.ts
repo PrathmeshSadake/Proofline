@@ -5,6 +5,7 @@ import { accessForRelativePath } from "./access";
 import { config } from "./config";
 import { db, waitForPostgres } from "./db";
 import { redis, waitForRedis } from "./redis";
+import { consumeForever } from "./ingest/run";
 
 type Stamp = { size: number; mtimeMs: number };
 
@@ -18,6 +19,14 @@ async function markDeleted(filename: string): Promise<void> {
   await db.query(
     `update documents set status = 'deleted', updated_at = now() where source_uri = $1`,
     [`inbox/${filename}`],
+  );
+  await redis.lpush(
+    "inbox:jobs",
+    JSON.stringify({
+      sourceUri: `inbox/${filename}`,
+      aclRoles: [],
+      deleted: true,
+    }),
   );
   seen.delete(filename);
 }
@@ -134,6 +143,7 @@ async function main(): Promise<void> {
     tick().catch((error: unknown) => console.error(error));
   }, 2000);
   console.log(`watching ${config.inboxDir}`);
+  await consumeForever();
 }
 
 main().catch((error: unknown) => {
