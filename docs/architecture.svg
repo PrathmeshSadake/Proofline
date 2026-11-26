@@ -22,7 +22,7 @@
   <text x="28" y="400" font-size="15">Documents</text>
 
   <rect class="box" x="28" y="70" width="120" height="64" rx="10" fill="#fff3bf"/>
-  <text x="88" y="108" text-anchor="middle" font-size="18">You</text>
+  <text x="88" y="108" text-anchor="middle" font-size="18">User</text>
 
   <rect class="box" x="196" y="56" width="156" height="88" rx="10" fill="#d0ebff"/>
   <text x="274" y="90" text-anchor="middle" font-size="18">nginx :80</text>
